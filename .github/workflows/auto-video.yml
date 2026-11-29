@@ -1,0 +1,46 @@
+name: Auto Video System - Free Forever 3 Parts V2
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'موضوع القصة'
+        required: true
+        default: 'الولد اللي تاه في الغابة'
+  schedule:
+    - cron: '0 8 * * *'
+
+jobs:
+  create-3-part-story:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install requests edge-tts Pillow moviepy==1.0.3 google-api-python-client google-auth numpy imageio imageio-ffmpeg
+      - name: Setup folders
+        run: mkdir -p output/images output/audio output/videos scripts
+      - name: Generate Story
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python scripts/generate_story.py --topic "${{ github.event.inputs.topic }}"
+      - name: Generate Images FREE Same Face
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: python scripts/generate_images.py
+      - name: Generate Voice
+        run: python scripts/generate_voice.py
+      - name: Create Videos + 24min Montage
+        run: python scripts/create_video.py
+      - name: Save Artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: videos-${{ github.run_number }}
+          path: output/
+          retention-days: 30
