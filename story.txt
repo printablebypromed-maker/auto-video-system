@@ -1,43 +1,35 @@
-# فيلم قصير: "ساعة ليلى" (نسخة 3 دقائق)
+# مسلسل درامي: "دموع القصر" - الجزء الأول
 # صيغة المشهد:   الشخصيات_في_الصورة | وصف الصورة بالإنجليزية | المتحدث: الجملة
-#   - الشخصيات: معرّفات مفصولة بفاصلة (ahmed,salma,karim) أو - إن لم يكن أحد في الصورة
-#   - المتحدث: ahmed / salma / karim / narrator
 
-#style: cinematic film still, ultra realistic, anamorphic lens, shallow depth of field, warm tungsten light, teal and orange color grading, film grain, high detail
-#character: an elderly Moroccan watchmaker, a young Moroccan woman, a tired Moroccan man
+#style: cinematic film still, ultra realistic, anamorphic lens, luxury mansion interior, moody dramatic lighting, gold and velvet tones, film grain, high detail
+#narrator: ar-SA-ZariyahNeural
 
-- | empty narrow old medina alley at dawn, soft mist, blue wooden doors, shop glowing | narrator: في أزقة المدينة القديمة، كان هناك محل صغير لا يعرف الصمت، فيه ألف ساعة تدق معاً.
-ahmed | wide shot of a tiny watchmaker workshop, antique clocks on walls, old man at a workbench | narrator: هناك يجلس سي أحمد، صانع الساعات، منذ ثمانية وأربعين عاماً، يصلح الوقت لمن أضاعه.
-ahmed | extreme close-up of hands with tweezers over watch gears | narrator: يداه ترتجفان قليلاً، لكنهما لم تخطئا ترساً قط.
-salma | young woman standing at shop doorway with backpack, morning light | narrator: عند الباب وقفت سلمى، حفيدته، تحمل سراً أثقل من حقيبتها.
-ahmed,salma | workbench, grandfather smiles at granddaughter, warm light | ahmed: تأخرتِ يا صغيرتي. الشاي بارد، لكن قلبي دافئ برؤيتك.
-ahmed,salma | man points at camera around girl's neck, curious smile | ahmed: وما هذه الآلة التي لا تفارق رقبتك يا سلمى؟
-salma | close-up holding camera proudly, soft smile | salma: كاميرتي يا جدي. أصور بها الأشياء التي تختفي قبل أن تُنسى.
-salma | close-up looking down, biting lip | salma: جدي، لدي شيء أريد أن أقوله لك...
-ahmed | close-up gentle knowing look behind glasses | ahmed: علمتني الساعات يا سلمى أن الكلام الصادق لا يحتاج إلى بداية.
-- | shop bell rings, silhouette of man with dusty backpack | narrator: رنّ جرس الباب، ودخل رجل غريب يحمل غبار طريق طويل.
-karim | tired man holding a small cloth bundle, chest | narrator: كان اسمه كريم، وفي يده قطعة قماش قديمة يضمها كأنها قلب صغير.
-ahmed,karim | two-shot across counter, stranger places bundle on counter | karim: سيدي، أبحث عن أمهر صانع ساعات في هذه المدينة.
-ahmed,karim | old man offering glass of mint tea, kind gesture | ahmed: اجلس يا بني، تبدو كمن مشى من آخر الدنيا.
-karim | close-up man's hands unfolding cloth, revealing antique silver watch | karim: هذه الساعة توقفت منذ سنوات. لا أحد استطاع إصلاحها.
-ahmed | extreme close-up of face, eyes wide with shock, tears | narrator: نظر سي أحمد إلى الساعة، فتوقف الزمن في عينيه.
-- | macro shot of antique pocket watch back engraving | ahmed: هذا النقش... أنا من حفره بيدي قبل ثلاثين عاماً.
-salma,ahmed | girl hand on grandfather's shoulder, concerned | salma: جدي؟ ما بك؟ هل تعرف هذه الساعة؟
-ahmed | old man pressing pocket watch against chest, emotional | ahmed: صنعتها لليلى، جدتك. وضاعت منا يوم الفيضان.
-karim | tired man holding folded paper letter, sad eyes | karim: أبي وجدها في الوحل، واحتفظ بها عمره كله.
-ahmed,karim | old man kind hand on stranger's shoulder | ahmed: لا سماح بين الطيبين يا بني. أنت أعدت إليّ نصف عمري.
-ahmed,salma,karim | workbench under lamp, old man repairing, others watching | narrator: فتح الساعة بحذر، وبدأ سي أحمد العمل.
-- | rain streaming down shop window at night, warm lights inside | narrator: مرت الساعات، وسي أحمد يحكي لهما كيف أحب ليلى.
-salma | close-up face lit by lamplight, love and guilt | narrator: وفي ضوء المصباح، فهمت سلمى أن الصمت أصعب من أي اعتراف.
-salma,ahmed | girl whispering to grandfather, tools paused | salma: جدي... لقد قُبلت في منحة للدراسة في الخارج. سأسافر غداً.
-ahmed | old man lifting head, eyes shining, wise smile | narrator: لم يغضب سي أحمد. خلع نظارته، وابتسم ابتسامة من يعرف الحكاية.
-ahmed,salma | old man holding girl's hand across workbench | ahmed: كنت أعلم يا حبيبتي. رأيت الحقيبة في عينيك منذ شهور.
-salma | young woman tearing up, smiling | salma: وأنت لست حزيناً؟ ستبقى وحدك!
-ahmed | old man looking at clocks, wise smile | ahmed: عندي ألف ساعة، وذكرياتك، ورجل طيب جاء يذكرني بأن الأشياء تعود.
-- | macro shot of gears starting to turn, golden light | narrator: وفي منتصف الليل، أدار سي أحمد المفتاح... فدقّت الساعة من جديد.
-ahmed,salma,karim | three people listening to pocket watch, tears of joy | narrator: ساد صمت عجيب، ثم دمعت العيون الثلاث معاً.
-ahmed,salma | man puts silver watch in girl's hands, tender | ahmed: خذيها معك يا سلمى. كلما دقت، تذكري أن الوقت لا يأخذ من نحبهم.
-salma | girl at station, holding watch to ear, suitcase | narrator: عند محطة القطار، فتحت سلمى الساعة وسمعت دقاتها تشبه نبض جدها.
-salma | girl looking out train window, peaceful | narrator: ومع كل محطة، كانت الدقات تهمس: البيت ليس مكاناً، بل من ينتظرك.
-ahmed,karim | wide shot, the old man and the stranger sitting together on the shop doorstep sharing tea at sunset, peaceful | narrator: أما سي أحمد وكريم، فجلسا يشربان الشاي، كأنهما صديقان منذ زمن.
-- | final wide shot of the old medina alley at golden hour, the watch shop glowing with warm light, serene ending | narrator: وهكذا تعلمنا أن الوقت لا يضيع... ما دام هناك من ينتظرنا.
+#char: mansour | ar-MA-JamalNeural | an aging wealthy patriarch, 70 years old, silver hair, sharp dignified features, wearing an expensive dark velvet robe
+#char: yasmine | ar-MA-MounaNeural | a graceful young woman, 24 years old, sad expressive eyes, elegant silk dress, clutching a silver necklace
+#char: ziad | ar-EG-ShakirNeural | an ambitious wealthy man in his thirties, cold calculating eyes, tailored modern suit
+
+- | wide shot of a grand luxurious palace hall at night, towering marble pillars, crystal chandeliers casting dim golden light, silent and cold | narrator: في قصر المنصور، حيث يُقاس الذهب بالطن، تزن الدموع أضعاف أثقل الألماس.
+mansour | close-up of an elderly wealthy man sitting in a leather armchair by a massive fireplace, looking into the empty flames, sorrowful | narrator: الحاج منصور، سيد القصر، يحمل في صدره أسراراً تفوق جدران قصره ضخامة.
+mansour | medium shot, the wealthy man coughing softly into a silk handkerchief, weak and isolated | narrator: السنوات لم ترحم قوته، والمال لم يشترِ له لحظة دفء واحدة.
+yasmine | a young elegant woman standing by a huge arched window, looking out into the dark rainy gardens, tears in her eyes | narrator: وهناك، بقرب النافذة، كانت ياسمين تعيش صمت القصر المرعب.
+yasmine | close-up of her face, a single tear rolling down her porcelain cheek under the moonlight | narrator: ابنة القصر المدللة، التي لم تكن تملك من السعادة سوى ذكرى أمها الراحلة.
+mansour,yasmine | medium shot, the ailing father calls his daughter to his side, stretching out a trembling hand | mansour: اقتربي يا ياسمين... لا أستطيع الثقة بأحد سواكِ في هذا البيت.
+yasmine | kneeling beside her father's chair, holding his hand gently with both hands, worried expression | yasmine: أنا معك دائماً يا أبتي... ما الذي يُقلقك هكذا؟
+mansour | close-up of the father unlocking a small golden box on the side table with a shaking key | mansour: هذا الصندوق يحوي وثيقة ستغير مصير هذا القصر... ومصير أخيك زياد.
+ziad | medium shot of a well-dressed ambitious man standing in the dark doorway, watching them with narrowed suspicious eyes | narrator: لكن زياد، الابن الأكبر، لم يكن بعيداً عن العيون... كان يراقب من الظلال.
+ziad | close-up of his cold face, jaw tight, fists clenched in silent greed | narrator: وعينهُ لم تكن تحب سوى الورثة والسيطرة.
+mansour | handing a folded parchment letter to his daughter, speaking in a low urgent whisper | mansour: إن حدث لي شيء، هذه الورقة يجب ألا تقع في يد زياد أبداً. هاتيها للمحامي فوراً.
+yasmine | hiding the letter quickly inside the pocket of her silk dress, determined and terrified nod | yasmine: أقسم أنني أحفظها برموش عيني يا أبتي.
+ziad | stepping out of the shadows into the warm light, forcing a fake charming smile, false warmth | ziad: ما الذي تجري حياكته هنا سراً بين الأب وابنته البارة؟
+mansour | a stern cold look at his son, tightening his posture in the chair | mansour: ما لا يخصك يا زياد... اتركنا وحدنا.
+ziad | close-up of his eyes flashing with hidden anger as he turns around slowly | narrator: غادر زياد الغرفة، لكن قلبه كان يحترق بنيران الشك والطمع.
+- | hallway of the palace at midnight, portraits of ancestors on the walls, eerie silence | narrator: وفي منتصف الليل، تحركت الظلال داخل أروقة القصر الفاخر.
+yasmine | walking down the long candlelit corridor holding a vintage key, looking over her shoulder nervously | narrator: ظنت ياسمين أنها وحدها في القصر، ولم تعلم أن العاصفة قد بدأت.
+ziad | appearing suddenly from behind a marble pillar, blocking her path with a chilling calm smile | ziad: إلى أين أيتها الصغيرة في هذا الوقت المتأخر؟ ألا تنام أميرات القصر؟
+yasmine | backing away against the wall, clutching her dress pocket tightly, terrified | yasmine: ابتعد عن طريقي يا زياد... ليس لك عندي شأن.
+ziad | stepping closer, towering over her, his voice dropping to a dangerous whisper | ziad: بل لي كل الشأن... ما الذي أعطاكِ إياه أبي قبل قليل؟
+yasmine | shaking her head fiercely, tears welling up in her eyes | tasmine: لم يعطني شيئاً! كف عن ملاحقتي!
+ziad | grabing her wrist firmly, his face turning cold and ruthless | ziad: هاتي ما في جيبكِ بهدوء... وإلا أقسم أنكِ ستندمين طوال عمرك.
+yasmine | crying out softly in pain, struggling against his grip, desperate | yasmine: اتركني يا زياد! أنت لست أخاً... أنت جلاد!
+- | wide shot of the grand palace staircase at night, echoing with a muffled scream, heavy silence following | narrator: في قصر يملؤه الذهب، صرخة واحدة كفيلة بأن توقظ أشباح الماضي.
+- | exterior shot of the luxurious palace under heavy rain, dark skies, a single glowing window in the dark | narrator: هكذا تبدأ دموع القصر... حيث اللمعان يغطي على أعماق مظلمة.
