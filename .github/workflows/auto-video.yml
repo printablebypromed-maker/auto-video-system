@@ -6,13 +6,13 @@ on:
       variants:
         description: "عدد نسخ الصورة لكل مشهد"
         required: false
-        default: "1"
+        default: "3"
   push:
     paths:
       - 'story.txt'
       - 'scripts/**'
   schedule:
-    - cron: '0 8 * * *'  # تشغيل تلقائي كل يوم الساعة 8 صباحاً بتوقيت UTC
+    - cron: '0 8 * * *'
 
 permissions:
   contents: write
@@ -32,6 +32,8 @@ jobs:
           sudo apt-get install -y ffmpeg
           pip install -r scripts/requirements.txt
       - name: Build video
+        env:
+          VARIANTS: '3'
         run: python scripts/make_story_video.py
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
