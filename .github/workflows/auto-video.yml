@@ -1,6 +1,9 @@
 name: Auto Story Video - Free Forever
 
 on:
+  push:
+    paths:
+      - 'story.txt'
   workflow_dispatch:
     inputs:
       topic:
