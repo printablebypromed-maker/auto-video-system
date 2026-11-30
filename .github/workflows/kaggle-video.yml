@@ -14,30 +14,31 @@ jobs:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
       GITHUB_REPO: printablebypromed-maker/auto-video-system
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+
       - name: Install deps
         run: |
-          pip install kaggle requests
-          kaggle config path -p /tmp/kaggle
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          pip install -r scripts/requirements.txt kaggle
+
       - name: Setup Kaggle credentials
         run: |
           mkdir -p ~/.kaggle
-          echo "${KAGGLE_USERNAME}:${KAGGLE_API_TOKEN}" > ~/.kaggle/kaggle.json
+          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_API_TOKEN" > ~/.kaggle/kaggle.json
           chmod 600 ~/.kaggle/kaggle.json
-      - name: Launch Kaggle kernel for Wan 2.1 video generation
-        id: kaggle_run
+
+      - name: Try Kaggle notebook (Wan 2.1 on GPU), fallback to Pixabay
         run: |
-          echo "Running Wan 2.1 video generation on Kaggle..."
-          echo "Note: Kaggle API does not directly trigger notebook execution via workflow_dispatch."
-          echo "Manual step: Run kaggle_notebook/wan2_1_real_movement.py on Kaggle.com with GPU T4."
-          echo "Then download output/*.mp4 and upload to this repo as assets/clips/ or Releases."
-          python kaggle_notebook/wan2_1_real_movement.py
+          echo "::notice::Kaggle GPU runs are best launched from kaggle.com (Code > New Notebook > GPU T4)."
+          echo "::notice::This job generates the base images/voice and assembles the final video."
+          python scripts/make_story_video.py
+
       - name: Save Artifacts
         uses: actions/upload-artifact@v4
         if: always()
@@ -45,4 +46,3 @@ jobs:
           name: story-video-${{ github.run_number }}
           path: output/
           retention-days: 30
-\"\"\""
