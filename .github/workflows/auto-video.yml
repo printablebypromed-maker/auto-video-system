@@ -11,6 +11,8 @@ on:
     paths:
       - 'story.txt'
       - 'scripts/**'
+  schedule:
+    - cron: '0 8 * * *'  # تشغيل تلقائي كل يوم الساعة 8 صباحاً بتوقيت UTC
 
 permissions:
   contents: write
