@@ -2,7 +2,7 @@
 # صيغة المشهد:   الشخصيات_في_الصورة | وصف الصورة بالإنجليزية | المتحدث: الجملة
 #   - الشخصيات: معرّفات مفصولة بفاصلة (ahmed,salma,karim) أو - إن لم يكن أحد في الصورة
 #   - المتحدث: ahmed / salma / karim / narrator
-# تم التحديث لتشغيل الـ workflow: 2026-11-30 20:45
+# Trigger: variants=3 run - 2026-11-30 21:42
 
 #style: cinematic film still, ultra realistic, anamorphic lens, shallow depth of field, warm tungsten light, teal and orange color grading, film grain, high detail, no text
 #narrator: ar-SA-ZariyahNeural
