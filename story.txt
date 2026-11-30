@@ -1,12 +1,18 @@
 # الصيغة لكل مشهد:   وصف الصورة بالإنجليزية | الجملة التي تُروى (أي لغة)
 # الأسطر التي تبدأ بـ #style و #character تُضاف تلقائيا لكل صورة لتثبيت الشكل.
 
-#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail
-#character: an elderly Moroccan fisherman with a white beard, weathered face, wearing a blue wool sweater and a gray flat cap
+#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution
+#character: a 10-year-old Moroccan boy with dark curly hair, warm brown eyes, wearing a blue school backpack and simple clean clothes
 
-an old fisherman walking on a foggy beach at dawn, full body shot, carrying a fishing net | في فجر بارد، كان الصياد العجوز يمشي وحده على الشاطئ.
-close-up of the fisherman's weathered hands mending a fishing net, shallow depth of field | كان يعرف كل عقدة في شباكه كما يعرف أبناءه.
-the fisherman rowing a small wooden boat on calm sea, side angle, golden sunrise | وفي كل صباح، كان يتجه إلى البحر بلا خوف.
-the fisherman looking at a huge storm cloud on the horizon, low angle, dramatic sky | لكن ذلك الصباح كان مختلفا، فقد اقتربت عاصفة لم يرَ مثلها من قبل.
-the fisherman holding a shining lantern in the dark rough sea, close-up face, rain | أشعل فانوسه، وهمس: ما دام في القلب نور، فالطريق لا يضيع.
-the fisherman returning to shore at sunset, wide shot, children running to greet him | وعاد في المساء سالما، والأطفال يركضون نحوه فرحين.
+a sleepy Moroccan village street at dawn, soft golden light, a small modest house with blue door | في قرية مغربية هادئة، قبل طلوع الفجر، كان ياسين يستعد للمدرسة.
+close-up of a young boy tying his shoelaces with concentration, morning light through window | ربط ياسين حذاءه بعناية، وقلب ينبض بالأمل بيوم جديد.
+a sickly younger boy lying in bed with pale face, older brother gently adjusting blanket, worried expression | لكن أخاه الأصغر آدم كان مريضًا، وجسده الصغير يرتجف من الحمى.
+the older brother holding a thermometer, looking at it with concern, soft morning shadows | وضع ياسين يده على جبين آدم: "سأعود سريعًا يا صغيري، امكث في الفراش."
+a narrow village alleyway, boy walking briskly with backpack, dust motes in sunbeams | انطلق ياسين يركض في الأزقة الضيقة،-shadows الطويلة ترافقه.
+school gate with Moroccan flag, children entering, boy arriving late head lowered, teacher pointing at watch | وصل البوابة متأخرًا، والمعلم يشير لساعته بوجه عابس: "متأخر مرة أخرى يا ياسين!"
+classroom interior, boy standing at front of class facing teacher, classmates watching, humiliation on face | "قف هنا حتى ينتهي الدرس"، قالها أمام الجميع، فاحمرت وجنتا ياسين.
+boy sitting on floor in corner of classroom, head on knees, silent tears, sunlight through high window | جلس على الأرض في الزاوية، ودمعة ساخنة تسقط على كتف قميصه.
+school courtyard at lunch break, teacher approaching boy with gentle expression, offering sandwich | في الاستراحة، اقترب المعلم بصمت، ومد له سندويتشًا: "كل، ثم أخبرني لماذا تأخرت."
+boy speaking earnestly to teacher, hands gesturing to explain, teacher listening intently, classroom background | حكى ياسين عن آدم، وعن وعده لأمه، فانتقل النظرة من القسوة إلى الفهم.
+teacher kneeling to boy's eye level, hand on shoulder, warm smile, other children watching | انحنى المعلم لمستواه: "غدًا أحضر أخاك للمدرسة، وسنعتني به سويًا."
+sunset over village, two brothers walking home together hand in hand, backpack bouncing, golden hour glow | عند الغروب، مشى الأخوان معًا نحو البيت، والسماء تلون بألوان العفو والمحبة.
