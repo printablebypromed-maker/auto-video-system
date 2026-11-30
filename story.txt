@@ -1,5 +1,5 @@
 # الصيغة لكل مشهد:   وصف الصورة بالإنجليزية | الجملة التي تُروى (أي لغة)
-# الأسطر التي تبدأ بـ #style و #character تُضاف تلقائيا لكل صورة لتثبيت الشكل.
+# الأسطر التي تبدأ بـ #style و #character تُضاف تلقائيًا لكل صورة لتثبيت الشكل.
 
 #style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution
 #character: a 10-year-old Moroccan boy with dark curly hair, warm brown eyes, wearing a blue school backpack and simple clean clothes
