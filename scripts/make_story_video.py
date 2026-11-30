@@ -44,7 +44,7 @@ FPS = int(os.getenv("VIDEO_FPS", 30))
 VOICE = os.getenv("VOICE", "ar-SA-HamedNeural")
 SEED = int(os.getenv("SEED", "12345"))
 IMG_MODEL = os.getenv("IMG_MODEL", "flux")
-PIXABAY_KEY = os.getenv("PIXABAY_API_KEY", "58901553-4cbbc38b89add51a7c2a")
+PIXABAY_KEY = os.getenv("PIXABAY_API_KEY", "")
 SCENE_SECONDS = float(os.getenv("SCENE_SECONDS", "0"))
 
 LATIN_FONTS = [
@@ -59,7 +59,12 @@ ARABIC_FONTS = [
     "C:/Windows/Fonts/arialbd.ttf",
 ]
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
-RESAMPLE = getattr(Image, "Resampling", Image).LANCZOS
+
+# تحديد RESAMPLE بشكل آمن عبر إصدارات Pillow المختلفة
+if hasattr(Image, "Resampling"):
+    RESAMPLE = Image.Resampling.LANCZOS
+else:
+    RESAMPLE = Image.LANCZOS if hasattr(Image, "LANCZOS") else Image.ANTIALIAS
 
 
 # ------------------------------------------------------------------ القصة
@@ -130,6 +135,7 @@ def fetch_background(keyword, idx):
     if dest.exists() and dest.stat().st_size > 150_000:
         return dest
     if not keyword or not PIXABAY_KEY:
+        print(f"  تخطي خلفية Pixabay للمشهد {idx + 1}: لا يوجد مفتاح أو كلمة مفتاحية")
         return None
 
     hits = []
