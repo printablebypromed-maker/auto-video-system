@@ -1,29 +1,27 @@
 """
-V7 Ultimate Free
-================
-أولوية movement لكل مشهد:
-  1. Kaggle Wan 2.1 (clips/scene_N.mp4) - حركة جسم حقيقية (فم، عين، شعر، رجلين)
-  2. Pixabay فيديو خلفية متحركة + وجه Flux ثابت + Ken Burns 3D
-  3. صورة ثابتة + Ken Burns فقط
+Video Pro - قصة مصورة بالذكاء الاصطناعي، مجانية وتعمل على GitHub Actions (CPU)
 
-الصيغة story.txt:
-    #style: ...
-    #character: ...
-    prompt | narration | كلمة مفتاحية لخلفية متحركة من Pixabay
+المراحل:
+  story.txt -> صور (عدة نسخ لكل مشهد) -> picks.txt لاختيار الأفضل
+            -> صوت (edge-tts) -> حركة كاميرا + ترجمة -> موسيقى/أجواء
+            -> تدريج ألوان + حبيبات + vignette + ضبط مستوى الصوت (FFmpeg)
+            -> output/final.mp4  +  output/subtitles.srt
+تحريك حقيقي: ضع مقاطعك في clips/scene_N.mp4 فتُستخدم بدل الصورة.
 """
 import asyncio
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 from urllib.parse import quote
 
+import edge_tts
 import numpy as np
 import requests
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from moviepy.audio.AudioClip import AudioClip
+from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import (
     AudioFileClip, CompositeAudioClip, CompositeVideoClip, ImageClip,
     VideoFileClip, concatenate_videoclips,
@@ -32,63 +30,32 @@ from moviepy.editor import (
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
 IMG = OUT / "images"
-CLIPS = OUT / "clips"
 TMP = OUT / "tmp"
-BG = OUT / "backgrounds"
-for d in (OUT, IMG, CLIPS, TMP, BG):
+for d in (OUT, IMG, TMP):
     d.mkdir(parents=True, exist_ok=True)
 
 W = int(os.getenv("VIDEO_W", 1080))
 H = int(os.getenv("VIDEO_H", 1920))
 FPS = int(os.getenv("VIDEO_FPS", 30))
 VOICE = os.getenv("VOICE", "ar-SA-HamedNeural")
-SEED = int(os.getenv("SEED", "12345"))
+RATE = os.getenv("VOICE_RATE", "-6%")          # أبطأ قليلا = أنسب للقصص
+SEED = int(os.getenv("SEED", 42))
+VARIANTS = max(1, int(os.getenv("VARIANTS", 1)))
 IMG_MODEL = os.getenv("IMG_MODEL", "flux")
-# مفتاح Pixabay: من البيئة إن وُجد، وإلا القيمة المعروفة
-PIXABAY_KEY = os.getenv("PIXABAY_API_KEY", "").strip() or "58901553-4cbbc38b89add51a7c2a"
-SCENE_SECONDS = float(os.getenv("SCENE_SECONDS", "0"))
-
-LATIN_FONTS = [
+GRADE = os.getenv("GRADE", "1") == "1"
+OVERLAP = 0.3
+FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "C:/Windows/Fonts/arialbd.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 ]
-ARABIC_FONTS = [
-    "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
-    "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-]
-ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
-
-# --- اختيار مرشّح إعادة التحجيم الصحيح حسب إصدار Pillow ---
-def _pick_resample():
-    try:
-        return Image.Resampling.LANCZOS
-    except AttributeError:
-        pass
-    try:
-        return Image.LANCZOS
-    except AttributeError:
-        return Image.ANTIALIAS
 
 
-RESAMPLE = _pick_resample()
-
-
-def resize_img(im, size):
-    """إعادة تحجيم آمنة مهما كان إصدار Pillow."""
-    try:
-        return im.resize(size, RESAMPLE)
-    except (ValueError, TypeError):
-        return im.resize(size, Image.BICUBIC)
-
-
-# ------------------------------------------------------------------ القصة
+# ---------------- القراءة ----------------
 def read_story():
     style, character, scenes = "", "", []
-    for raw in (ROOT / "story.txt").read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
+    for line in (ROOT / "story.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
         if not line:
             continue
         low = line.lower()
@@ -99,232 +66,69 @@ def read_story():
         elif line.startswith("#"):
             continue
         elif "|" in line:
-            parts = [p.strip() for p in line.split("|")]
-            prompt = parts[0]
-            text = parts[1] if len(parts) > 1 else ""
-            keyword = parts[2] if len(parts) > 2 else ""
-            if prompt and text:
-                scenes.append((prompt, text, keyword))
+            p, t = [x.strip() for x in line.split("|", 1)]
+            scenes.append((p, t))
     if not scenes:
-        sys.exit("story.txt لا يحتوي مشاهد بالصيغة: وصف | جملة | كلمة_مفتاحية")
+        sys.exit("story.txt لا يحتوي مشاهد بالصيغة: وصف | جملة")
     return style, character, scenes
 
 
-# ------------------------------------------------------------------ الصور
-def make_image(prompt, style, character, idx):
-    """Pollinations Flux - نفس seed في كل المشاهد => نفس الوجه."""
-    dest = IMG / f"scene_{idx + 1}.jpg"
+def read_picks():
+    picks = {}
+    f = ROOT / "picks.txt"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^\s*(\d+)\s+(\d+)\s*$", line)
+            if m:
+                picks[int(m.group(1))] = int(m.group(2))
+    return picks
+
+
+# ---------------- الصور ----------------
+def make_image(prompt, style, character, idx, variant):
+    dest = IMG / f"scene_{idx + 1}_v{variant}.jpg"
     if dest.exists() and dest.stat().st_size > 20_000:
         return dest
-    full = ". ".join(x for x in (character, prompt, style) if x)
+    seed = SEED + (variant - 1) * 101
+    full = f"{prompt}. {character}. {style}"
     url = (f"https://image.pollinations.ai/prompt/{quote(full)}"
-           f"?seed={SEED}&width={W}&height={H}&model={IMG_MODEL}&nologo=true")
+           f"?width=768&height=1344&seed={seed}&model={IMG_MODEL}&nologo=true")
     for attempt in range(1, 6):
         try:
-            r = requests.get(url, timeout=240)
-            ctype = r.headers.get("content-type", "")
-            if r.status_code == 200 and ctype.startswith("image") and len(r.content) > 20_000:
+            r = requests.get(url, timeout=180)
+            if (r.status_code == 200 and r.headers.get("content-type", "").startswith("image")
+                    and len(r.content) > 20_000):
                 dest.write_bytes(r.content)
-                print(f"  صورة {idx + 1} جاهزة ({len(r.content) // 1024} KB)")
-                time.sleep(16)
+                time.sleep(16)  # حد الطلبات المجهولة ~ طلب كل 15 ثانية
                 return dest
-            print(f"  محاولة {attempt}: status={r.status_code} type={ctype}")
+            print(f"  محاولة {attempt}: status={r.status_code}")
         except requests.RequestException as e:
             print(f"  محاولة {attempt}: {e}")
         time.sleep(20 * attempt)
-    sys.exit(f"فشل توليد صورة المشهد {idx + 1}")
+    sys.exit(f"فشل توليد صورة المشهد {idx + 1} (نسخة {variant})")
 
 
-# ------------------------------------------------------- خلفية فيديو Pixabay
-def _pick_video(hit):
-    vids = hit.get("videos") or {}
-    for name in ("large", "medium", "small", "tiny"):
-        v = vids.get(name) or {}
-        url = v.get("url")
-        if url and int(v.get("width") or 0) >= 640:
-            return url
-    return None
-
-
-def fetch_background(keyword, idx):
-    """يجيب أول فيديو متحرك مناسب من Pixabay وينزّله (مع تخزين مؤقت)."""
-    dest = BG / f"bg_{idx + 1}.mp4"
-    if dest.exists() and dest.stat().st_size > 150_000:
-        return dest
-    if not keyword:
-        print(f"  تخطي خلفية متحركة للمشهد {idx + 1}: لا توجد كلمة مفتاحية")
-        return None
-
-    hits = []
-    for orientation in ("vertical", "horizontal"):
-        try:
-            r = requests.get(
-                "https://pixabay.com/api/videos/",
-                params={"key": PIXABAY_KEY, "q": keyword, "per_page": 3,
-                        "video_type": "film", "safesearch": "true",
-                        "orientation": orientation},
-                timeout=60,
-            )
-            if r.status_code != 200:
-                print(f"  pixabay status={r.status_code} {r.text[:200]}")
-                continue
-            hits = r.json().get("hits") or []
-            if hits:
-                break
-        except requests.RequestException as e:
-            print("  pixabay err:", e)
-
-    if not hits:
-        print(f"  لا توجد خلفية متحركة لـ '{keyword}' - نستخدم ضبابية الصورة")
-        return None
-
-    for hit in hits:
-        url = _pick_video(hit)
-        if not url:
-            continue
-        try:
-            with requests.get(url, stream=True, timeout=180) as r:
-                if r.status_code != 200:
-                    continue
-                with open(dest, "wb") as f:
-                    for chunk in r.iter_content(1 << 16):
-                        f.write(chunk)
-            if dest.stat().st_size > 150_000:
-                print(f"  خلفية متحركة {idx + 1}: {keyword} "
-                      f"({dest.stat().st_size // 1024} KB)")
-                return dest
-            dest.unlink(missing_ok=True)
-        except requests.RequestException as e:
-            print("  تنزيل الخلفية فشل:", e)
-    return None
-
-
-def cover_pil(path, w, h):
-    im = Image.open(path).convert("RGB")
-    s = max(w / im.width, h / im.height)
-    im = resize_img(im, (max(1, int(im.width * s)), max(1, int(im.height * s))))
-    left, top = (im.width - w) // 2, (im.height - h) // 2
-    return im.crop((left, top, left + w, top + h))
-
-
-# ------------------------------------------------------------------ الصوت
+# ---------------- الصوت ----------------
 async def _tts(text, dest):
-    import edge_tts
-    await edge_tts.Communicate(text, VOICE).save(str(dest))
+    await edge_tts.Communicate(text, VOICE, rate=RATE).save(str(dest))
 
 
 def make_voice(text, idx):
-    dest = TMP / f"voice_{idx + 1}.mp3"
+    dest = TMP / f"voice_{idx}.mp3"
     asyncio.run(_tts(text, dest))
     return dest
 
 
-def pad_audio(clip, dur):
-    """يمدّ الصوت بالصمت حتى المدة المطلوبة."""
-    if clip.duration >= dur - 0.05:
-        return clip
-    n = getattr(clip, "nchannels", 1) or 1
-    frame = (lambda t: 0.0) if n == 1 else (lambda t: [0.0, 0.0])
-    silence = AudioClip(frame, duration=dur - clip.duration, fps=clip.fps or 44100)
-    return CompositeAudioClip([clip, silence.set_start(clip.duration)])
-
-
-# ------------------------------------------------------- Kaggle Wan 2.1 clips
-def load_kaggle_clip(idx, dur):
-    """إذا وجد فيديو متحرك من Kaggle في clips/scene_N.mp4، استخدمه كأولوية أولى."""
-    clip_path = CLIPS / f"scene_{idx + 1}.mp4"
-    if clip_path.exists() and clip_path.stat().st_size > 10_000:
-        v = VideoFileClip(str(clip_path)).without_audio()
-        if v.duration < dur:
-            v = v.loop(duration=dur)
-        else:
-            v = v.subclip(0, dur)
-        s = max(W / v.w, H / v.h)
-        v = v.resize(s)
-        v = v.crop(x_center=v.w / 2, y_center=v.h / 2, width=W, height=H).set_position("center")
-        return v.set_duration(dur)
-    return None
-
-
-# ------------------------------------------------------------------ الطبقات والحركة 3D
-def background_layer(bg_path, img_path, dur, idx):
-    """فيديو خلفية متحرك مع زوم بطيء + انزلاق (parallax)."""
-    base = None
-    if bg_path is not None:
-        try:
-            base = VideoFileClip(str(bg_path)).without_audio()
-            if base.duration < dur:
-                base = base.loop(duration=dur)
-            else:
-                base = base.subclip(0, dur)
-        except Exception as e:
-            print("  تعذّر فتح فيديو الخلفية:", e)
-            base = None
-
-    if base is None:
-        blurred = TMP / f"bgblur_{idx + 1}.jpg"
-        if not blurred.exists():
-            im = cover_pil(str(img_path), W, H).filter(ImageFilter.GaussianBlur(28))
-            im.save(blurred, quality=88)
-        base = ImageClip(str(blurred)).set_duration(dur)
-
-    s = max(W / base.w, H / base.h) * 1.14
-    base = base.resize(s)
-    ex = max((base.w - W) / 2, 1)
-    ey = max((base.h - H) / 2, 1)
-    d = 1 if idx % 2 == 0 else -1
-    zoom = 1.02
-    base = base.resize(lambda t: 1.0 + (zoom - 1.0) * min(t / dur, 1.0))
-    base = base.set_position(
-        lambda t: (-ex + d * ex * 0.55 * min(t / dur, 1.0), -ey)
-    )
-    return base.set_duration(dur)
-
-
-def _rounded_mask(w, h, radius=48, feather=26):
-    m = Image.new("L", (w + 2 * feather, h + 2 * feather), 0)
-    ImageDraw.Draw(m).rounded_rectangle(
-        (feather, feather, feather + w, feather + h), radius=radius, fill=255)
-    m = m.filter(ImageFilter.GaussianBlur(feather * 0.5))
-    return np.array(m, dtype=float) / 255.0
-
-
-def character_layer(img_path, dur, idx):
-    """البطل كطبقة أمامية بحواف ناعمة."""
-    cw, ch = int(W * 0.90), int(H * 0.56)
-    card = np.array(cover_pil(str(img_path), cw, ch))
-    mask = _rounded_mask(cw, ch)
-    clip = (ImageClip(card, duration=dur)
-            .set_position(("center", int(H * 0.14)))
-            .set_mask(ImageClip(mask, ismask=True, duration=dur)))
-    return clip.set_duration(dur)
-
-
-def lip_layer(path, dur):
-    """مقطع Wav2Lip/Wan 2.1 جاهز -> إطاره فوق الخلفية."""
-    v = VideoFileClip(str(path)).without_audio()
-    if v.duration < dur:
-        v = v.loop(duration=dur)
-    else:
-        v = v.subclip(0, dur)
-    s = min((W * 0.86) / v.w, (H * 0.5) / v.h)
-    v = v.resize(s)
-    return v.set_position(("center", int(H * 0.17))).set_duration(dur)
-
-
-# ------------------------------------------------------------------ الترجمة
-def load_font(size, arabic=False):
-    for p in (ARABIC_FONTS if arabic else LATIN_FONTS):
+# ---------------- الترجمة ----------------
+def load_font(size):
+    for p in FONT_PATHS:
         if os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except OSError:
-                continue
+            return ImageFont.truetype(p, size)
     return ImageFont.load_default()
 
 
 def shape(text):
-    if ARABIC_RE.search(text):
+    if re.search(r"[\u0600-\u06FF]", text):
         import arabic_reshaper
         from bidi.algorithm import get_display
         return get_display(arabic_reshaper.reshape(text))
@@ -332,103 +136,144 @@ def shape(text):
 
 
 def caption_array(text):
-    is_ar = bool(ARABIC_RE.search(text))
-    font = load_font(int(W * 0.060), arabic=is_ar)
+    font = load_font(int(W * 0.06))
     probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     max_w, lines, cur = int(W * 0.84), [], ""
-    for word in text.split():
-        trial = (cur + " " + word).strip()
-        if probe.textlength(shape(trial), font=font) <= max_w:
-            cur = trial
+    for w in text.split():
+        t = (cur + " " + w).strip()
+        if probe.textlength(shape(t), font=font) <= max_w:
+            cur = t
         else:
-            if cur:
-                lines.append(cur)
-            cur = word
+            lines.append(cur)
+            cur = w
     if cur:
         lines.append(cur)
-
-    lh = int(font.size * 1.5)
-    img = Image.new("RGBA", (W, lh * len(lines) + 44), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    lh = int(font.size * 1.45)
+    img = Image.new("RGBA", (W, lh * len(lines) + 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
         s = shape(line)
-        x = (W - draw.textlength(s, font=font)) / 2
-        draw.text((x, 22 + i * lh), s, font=font, fill="white",
-                  stroke_width=6, stroke_fill="black")
+        d.text(((W - d.textlength(s, font=font)) / 2, 20 + i * lh), s, font=font,
+               fill="white", stroke_width=5, stroke_fill="black")
     return np.array(img)
 
 
-# ------------------------------------------------------------------ المشهد
-def build_scene(idx, prompt, text, keyword, style, character):
-    face = make_image(prompt, style, character, idx)
-    wav = make_voice(text, idx)
-    voice = AudioFileClip(str(wav))
+def srt_time(t):
+    ms = int(round(t * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
-    dur = voice.duration + 0.9
-    if SCENE_SECONDS > 0:
-        dur = max(dur, SCENE_SECONDS)
-        if voice.duration < SCENE_SECONDS - 3:
-            print(f"  تنبيه: المشهد {idx + 1} فيه {SCENE_SECONDS - voice.duration:.0f}ث صمت")
 
-    layers = []
+# ---------------- الحركة ----------------
+def cover(clip, factor=1.0):
+    return clip.resize(max(W / clip.w, H / clip.h) * factor)
 
-    # 1. Kaggle Wan 2.1 clip (full body movement) - الأولوية الأولى
-    kaggle_clip = load_kaggle_clip(idx, dur)
-    if kaggle_clip:
-        layers.append(kaggle_clip)
-        print(f"  مشهد {idx + 1}: استخدام فيديو Kaggle Wan 2.1 (حركة حقيقية)")
+
+def animate_still(path, dur, idx):
+    base = cover(ImageClip(str(path)), 1.0)
+    mode = idx % 4
+    if mode == 0:      # تقريب بطيء
+        c = base.resize(lambda t: 1 + 0.10 * t / dur).set_position("center")
+    elif mode == 1:    # تبعيد
+        c = base.resize(lambda t: 1.10 - 0.10 * t / dur).set_position("center")
+    else:              # تحريك جانبي
+        big = cover(ImageClip(str(path)), 1.15)
+        ex, y = big.w - W, -(big.h - H) / 2
+        if mode == 2:
+            c = big.set_position(lambda t: (-ex * t / dur, y))
+        else:
+            c = big.set_position(lambda t: (-ex + ex * t / dur, y))
+    return c.set_duration(dur)
+
+
+def clip_from_video(path, dur):
+    v = VideoFileClip(str(path)).without_audio()
+    v = v.subclip(0, dur) if v.duration >= dur else v.loop(duration=dur)
+    v = cover(v, 1.0)
+    return v.crop(x_center=v.w / 2, y_center=v.h / 2, width=W, height=H).set_position("center")
+
+
+def build_scene(idx, prompt, text, style, character, variant):
+    voice = AudioFileClip(str(make_voice(text, idx)))
+    dur = voice.duration + 0.5
+    own = ROOT / "clips" / f"scene_{idx + 1}.mp4"
+    if own.exists():
+        visual = clip_from_video(own, dur)
     else:
-        # 2. Pixabay background + Flux face overlay
-        bg = fetch_background(keyword, idx)
-        layers.append(background_layer(bg, face, dur, idx))
-        layers.append(character_layer(face, dur, idx))
-        print(f"  مشهد {idx + 1}: خلفية متحركة/ضبابية + وجه ثابت + Ken Burns")
+        visual = animate_still(IMG / f"scene_{idx + 1}_v{variant}.jpg", dur, idx)
+    cap = (ImageClip(caption_array(text), transparent=True)
+           .set_duration(dur).set_position(("center", int(H * 0.66))))
+    scene = CompositeVideoClip([visual, cap], size=(W, H)).set_duration(dur)
+    return scene.set_audio(voice).crossfadein(OVERLAP), dur
 
-    # 3. ترجمة
-    layers.append(
-        ImageClip(caption_array(text), transparent=True)
-        .set_duration(dur)
-        .set_position(("center", int(H * 0.735)))
-    )
 
-    scene = CompositeVideoClip(layers, size=(W, H)).set_duration(dur)
-    return scene.set_audio(pad_audio(voice, dur)).crossfadein(0.3)
+# ---------------- التدريج النهائي ----------------
+def grade(src, dst):
+    if not GRADE or not shutil.which("ffmpeg"):
+        shutil.copy(src, dst)
+        return
+    vf = ("eq=contrast=1.06:saturation=1.08:gamma=0.98,"
+          "noise=alls=5:allf=t+u,vignette=angle=PI/5")
+    cmd = ["ffmpeg", "-y", "-i", str(src), "-vf", vf,
+           "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+           "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(dst)]
+    if subprocess.run(cmd).returncode != 0:
+        print("فشل التدريج، سيُستخدم الملف الخام")
+        shutil.copy(src, dst)
+
+
+def mix_audio(final):
+    layers = [final.audio]
+    music, ambient = ROOT / "assets" / "music.mp3", ROOT / "assets" / "ambient.mp3"
+    for path, vol in ((music, 0.10), (ambient, 0.15)):
+        if path.exists():
+            bg = AudioFileClip(str(path)).volumex(vol)
+            if bg.duration < final.duration:
+                bg = bg.audio_loop(duration=final.duration)
+            layers.append(bg.subclip(0, final.duration).audio_fadeout(2))
+    return final.set_audio(CompositeAudioClip(layers)) if len(layers) > 1 else final
 
 
 def main():
     style, character, scenes = read_story()
-    print(f"عدد المشاهد: {len(scenes)} | seed={SEED} | "
-          f"مدة المشهد: {'تلقائي' if SCENE_SECONDS == 0 else f'{SCENE_SECONDS}ث'}")
-    print(f"Pixabay key: {'موجود' if PIXABAY_KEY else 'غير موجود'}")
+    picks = read_picks()
 
-    clips = []
-    for i, (prompt, text, keyword) in enumerate(scenes):
-        print(f"\n=== مشهد {i + 1}/{len(scenes)} ===")
-        clips.append(build_scene(i, prompt, text, keyword, style, character))
+    # 1) توليد كل النسخ
+    for i, (p, _) in enumerate(scenes):
+        for v in range(1, VARIANTS + 1):
+            print(f"صورة: مشهد {i + 1}/{len(scenes)} نسخة {v}/{VARIANTS}")
+            make_image(p, style, character, i, v)
 
-    try:
-        final = concatenate_videoclips(clips, method="chain")
-    except Exception as e:
-        print("chain فشل، نستعمل compose:", e)
-        final = concatenate_videoclips(clips, method="compose")
+    # 2) بناء المشاهد
+    clips, durs, srt = [], [], []
+    for i, (p, t) in enumerate(scenes):
+        v = picks.get(i + 1, 1)
+        if v > VARIANTS or not (IMG / f"scene_{i + 1}_v{v}.jpg").exists():
+            v = 1
+        print(f"مشهد {i + 1}: نسخة {v}")
+        c, d = build_scene(i, p, t, style, character, v)
+        clips.append(c)
+        durs.append(d)
 
-    music = ROOT / "assets" / "music.mp3"
-    if music.exists():
-        try:
-            bgm = AudioFileClip(str(music)).volumex(0.10)
-            if bgm.duration < final.duration:
-                bgm = bgm.audio_loop(duration=final.duration)
-            bgm = bgm.subclip(0, final.duration).audio_fadeout(2)
-            final = final.set_audio(CompositeAudioClip([final.audio, bgm]))
-        except Exception as e:
-            print("تجاهل الموسيقى:", e)
+    # 3) ملف الترجمة SRT
+    start = 0.0
+    for i, ((_, t), d) in enumerate(zip(scenes, durs)):
+        end = start + d - 0.4
+        srt.append(f"{i + 1}\n{srt_time(start)} --> {srt_time(end)}\n{t}\n")
+        start += d - OVERLAP
+    (OUT / "subtitles.srt").write_text("\n".join(srt), encoding="utf-8")
 
-    print(f"\nالمدة النهائية: {final.duration / 60:.1f} دقيقة - بدء الرندر...")
+    # 4) التجميع والتصدير
+    final = mix_audio(concatenate_videoclips(clips, method="compose", padding=-OVERLAP))
+    raw = OUT / "raw.mp4"
     final.write_videofile(
-        str(OUT / "final.mp4"), fps=FPS, codec="libx264", audio_codec="aac",
-        preset="medium", threads=4,
-        ffmpeg_params=["-pix_fmt", "yuv420p", "-crf", "20"],
+        str(raw), fps=FPS, codec="libx264", audio_codec="aac", preset="medium",
+        threads=4, ffmpeg_params=["-pix_fmt", "yuv420p", "-crf", "20"],
     )
+    grade(raw, OUT / "final.mp4")
     print("تم:", OUT / "final.mp4")
 
 
