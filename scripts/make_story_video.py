@@ -1,22 +1,15 @@
 """
-V6 Ultimate Free
+V7 Ultimate Free
 ================
-خلفية فيديو متحركة حقيقية (Pixabay)  +  نفس وجه البطل (Flux seed ثابت)
-+  حركة فم اختيارية (Wav2Lip / SadTalker)  +  حركة كاميرا 3D/Parallax
-+  صوت (edge-tts)  +  ترجمة عربية  ->  output/final.mp4
+أولوية movement لكل مشهد:
+  1. Kaggle Wan 2.1 (clips/scene_N.mp4) - حركة جسم حقيقية (فم، عين، شعر، رجلين)
+  2. Pixabay فيديو خلفية متحركة + وجه Flux ثابت + Ken Burns 3D
+  3. صورة ثابتة + Ken Burns فقط
 
-story.txt format:
+الصيغة story.txt:
     #style: ...
     #character: ...
     prompt | narration | background keyword
-
-Environment variables:
-    SEED              رقم البذرة لتثبيت الوجه (default 12345)
-    PIXABAY_API_KEY   مفتاح Pixabay Videos
-    SCENE_SECONDS     مدة كل مشهد بالثواني (0 = تلقائي حسب الصوت)
-    LIPSYNC_CMD       أمر خارجي لتحريك الفم، يستخدم {face} {wav} {out}
-    VOICE             صوت edge-tts (default ar-SA-HamedNeural)
-    VIDEO_W/H/FPS     أبعاد ومعدل الإطارات
 """
 import asyncio
 import os
@@ -39,9 +32,10 @@ from moviepy.editor import (
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
 IMG = OUT / "images"
+CLIPS = ROOT / "clips"
 TMP = OUT / "tmp"
 BG = OUT / "backgrounds"
-for d in (OUT, IMG, TMP, BG):
+for d in (OUT, IMG, CLIPS, TMP, BG):
     d.mkdir(parents=True, exist_ok=True)
 
 W = int(os.getenv("VIDEO_W", 1080))
@@ -110,7 +104,7 @@ def make_image(prompt, style, character, idx):
             if r.status_code == 200 and ctype.startswith("image") and len(r.content) > 20_000:
                 dest.write_bytes(r.content)
                 print(f"  صورة {idx + 1} جاهزة ({len(r.content) // 1024} KB)")
-                time.sleep(16)  # حد الطلبات المجهولة ~15 ثانية
+                time.sleep(16)
                 return dest
             print(f"  محاولة {attempt}: status={r.status_code} type={ctype}")
         except requests.RequestException as e:
@@ -211,29 +205,21 @@ def pad_audio(clip, dur):
     return CompositeAudioClip([clip, silence.set_start(clip.duration)])
 
 
-# ------------------------------------------------------- تحريك الفم (اختياري)
-def try_lipsync(face, wav, idx, dur):
-    """
-    يشغّل Wav2Lip/SadTalker إذا كانت البيئة جاهزة عبر متغير LIPSYNC_CMD.
-    مثال:
-        LIPSYNC_CMD="python /opt/Wav2Lip/inference.py --checkpoint_path /opt/w2l.pth
-                     --face {face} --audio {wav} --outfile {out}"
-    يشتغل على GPU فقط. على GitHub Actions (CPU) يرجع None تلقائياً.
-    """
-    out = TMP / f"lip_{idx + 1}.mp4"
-    if out.exists() and out.stat().st_size > 10_000:
-        return out
-    cmd_tpl = os.getenv("LIPSYNC_CMD", "").strip()
-    if not cmd_tpl:
-        return None
-    cmd = cmd_tpl.format(face=str(face), wav=str(wav), out=str(out))
-    print("  محاولة تحريك الفم...")
-    try:
-        subprocess.run(cmd, shell=True, check=True, timeout=7200)
-    except (subprocess.SubprocessError, OSError) as e:
-        print("  lip-sync فشل (سيعود Ken Burns):", e)
-        return None
-    return out if out.exists() and out.stat().st_size > 10_000 else None
+# ------------------------------------------------------- Kaggle Wan 2.1 clips
+def load_kaggle_clip(idx, dur):
+    """إذا وجد فيديو متحرك من Kaggle في clips/scene_N.mp4، استخدمه كأولوية أولى."""
+    clip_path = CLIPS / f"scene_{idx + 1}.mp4"
+    if clip_path.exists() and clip_path.stat().st_size > 10_000:
+        v = VideoFileClip(str(clip_path)).without_audio()
+        if v.duration < dur:
+            v = v.loop(duration=dur)
+        else:
+            v = v.subclip(0, dur)
+        s = max(W / v.w, H / v.h)
+        v = v.resize(s)
+        v = v.crop(x_center=v.w / 2, y_center=v.h / 2, width=W, height=H).set_position("center")
+        return v.set_duration(dur)
+    return None
 
 
 # ----------------------------------------------------- الطبقات والحركة 3D
@@ -252,7 +238,6 @@ def background_layer(bg_path, img_path, dur, idx):
             base = None
 
     if base is None:
-        # ضبابية الصورة نفسها كخلفية + حركة كاميرا
         blurred = TMP / f"bgblur_{idx + 1}.jpg"
         if not blurred.exists():
             im = cover_pil(str(img_path), W, H).filter(ImageFilter.GaussianBlur(28))
@@ -281,25 +266,18 @@ def _rounded_mask(w, h, radius=48, feather=26):
 
 
 def character_layer(img_path, dur, idx):
-    """البطل كطبقة أمامية بحواف ناعمة، مع انزلاق معاكس للخلفية (3D parallax)."""
+    """البطل كطبقة أمامية بحواف ناعمة."""
     cw, ch = int(W * 0.90), int(H * 0.56)
     card = np.array(cover_pil(str(img_path), cw, ch))
     mask = _rounded_mask(cw, ch)
-
     clip = (ImageClip(card, duration=dur)
             .set_position(("center", int(H * 0.14)))
             .set_mask(ImageClip(mask, ismask=True, duration=dur)))
-
-    d = -1 if idx % 2 == 0 else 1
-    drift = int(H * 0.012)
-    clip = clip.set_position(
-        lambda t, p=clip.pos: (p[0], p[1] + d * drift * min(t / dur, 1.0))
-    ) if False else clip.on_color(size=(W, H), color=(0, 0, 0), pos=("center", int(H * 0.14)))
-    return clip.set_duration(dur)
+    return clip.on_color(size=(W, H), color=(0, 0, 0), pos=("center", int(H * 0.14))).set_duration(dur)
 
 
 def lip_layer(path, dur):
-    """مقطع Wav2Lip جاهز -> إطاره فوق الخلفية."""
+    """مقطع Wav2Lip/Wan 2.1 جاهز -> إطاره فوق الخلفية."""
     v = VideoFileClip(str(path)).without_audio()
     if v.duration < dur:
         v = v.loop(duration=dur)
@@ -368,12 +346,21 @@ def build_scene(idx, prompt, text, keyword, style, character):
         if voice.duration < SCENE_SECONDS - 3:
             print(f"  تنبيه: المشهد {idx + 1} فيه {SCENE_SECONDS - voice.duration:.0f}ث صمت")
 
-    bg = fetch_background(keyword, idx)
-    layers = [background_layer(bg, face, dur, idx)]
+    layers = []
 
-    lip = try_lipsync(face, wav, idx, dur)
-    layers.append(lip_layer(lip, dur) if lip else character_layer(face, dur, idx))
+    # 1. Kaggle Wan 2.1 clip (full body movement) - الأولوية الأولى
+    kaggle_clip = load_kaggle_clip(idx, dur)
+    if kaggle_clip:
+        layers.append(kaggle_clip)
+        print(f"  مشهد {idx + 1}: استخدام فيديو Kaggle Wan 2.1 (حركة حقيقية)")
+    else:
+        # 2. Pixabay background + Flux face overlay
+        bg = fetch_background(keyword, idx)
+        layers.append(background_layer(bg, face, dur, idx))
+        layers.append(character_layer(face, dur, idx))
+        print(f"  مشهد {idx + 1}: خلفية Pixabay + وجه ثابت + Ken Burns")
 
+    # 3. ترجمة
     layers.append(
         ImageClip(caption_array(text), transparent=True)
         .set_duration(dur)
