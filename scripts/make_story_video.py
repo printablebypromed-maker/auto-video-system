@@ -9,7 +9,7 @@ V7 Ultimate Free
 الصيغة story.txt:
     #style: ...
     #character: ...
-    prompt | narration | background keyword
+    prompt | narration | كلمة مفتاحية لخلفية متحركة من Pixabay
 """
 import asyncio
 import os
@@ -32,7 +32,7 @@ from moviepy.editor import (
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
 IMG = OUT / "images"
-CLIPS = ROOT / "clips"
+CLIPS = OUT / "clips"
 TMP = OUT / "tmp"
 BG = OUT / "backgrounds"
 for d in (OUT, IMG, CLIPS, TMP, BG):
@@ -59,13 +59,7 @@ ARABIC_FONTS = [
     "C:/Windows/Fonts/arialbd.ttf",
 ]
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
-
-# تحديد RESAMPLE بشكل آمن عبر إصدارات Pillow المختلفة
-if hasattr(Image, "Resampling"):
-    RESAMPLE = Image.Resampling.LANCZOS
-else:
-    RESAMPLE = Image.LANCZOS if hasattr(Image, "LANCZOS") else Image.ANTIALIAS
-
+RESAMPLE = getattr(Image, "Resampling", Image.LANCZOS)  # Use LANCZOS (LANCZOS) instead of ANTIALIAS
 
 # ------------------------------------------------------------------ القصة
 def read_story():
@@ -109,7 +103,7 @@ def make_image(prompt, style, character, idx):
             if r.status_code == 200 and ctype.startswith("image") and len(r.content) > 20_000:
                 dest.write_bytes(r.content)
                 print(f"  صورة {idx + 1} جاهزة ({len(r.content) // 1024} KB)")
-                time.sleep(16)
+                time.sleep(16)  # حد الطلبات المجهولة ~15 ثانية
                 return dest
             print(f"  محاولة {attempt}: status={r.status_code} type={ctype}")
         except requests.RequestException as e:
@@ -194,12 +188,10 @@ async def _tts(text, dest):
     import edge_tts
     await edge_tts.Communicate(text, VOICE).save(str(dest))
 
-
 def make_voice(text, idx):
     dest = TMP / f"voice_{idx + 1}.mp3"
     asyncio.run(_tts(text, dest))
     return dest
-
 
 def pad_audio(clip, dur):
     """يمدّ الصوت بالصمت حتى المدة المطلوبة."""
@@ -228,7 +220,7 @@ def load_kaggle_clip(idx, dur):
     return None
 
 
-# ----------------------------------------------------- الطبقات والحركة 3D
+# ------------------------------------------------------------------ الطبقات والحركة 3D
 def background_layer(bg_path, img_path, dur, idx):
     """فيديو خلفية متحرك مع زوم بطيء + انزلاق (parallax)."""
     base = None
@@ -278,8 +270,9 @@ def character_layer(img_path, dur, idx):
     mask = _rounded_mask(cw, ch)
     clip = (ImageClip(card, duration=dur)
             .set_position(("center", int(H * 0.14)))
-            .set_mask(ImageClip(mask, ismask=True, duration=dur)))
-    return clip.on_color(size=(W, H), color=(0, 0, 0), pos=("center", int(H * 0.14))).set_duration(dur)
+            .set_mask(ImageClip(mask, ismask=True, duration=dur))
+    clip = clip.set_position((("center", int(H * 0.14))).set_duration(dur)
+    return clip.set_duration(dur)
 
 
 def lip_layer(path, dur):
