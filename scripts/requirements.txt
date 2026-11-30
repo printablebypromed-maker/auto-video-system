@@ -1,7 +1,8 @@
 moviepy==1.0.3
-Pillow==9.5.0
-numpy<2
-requests
 edge-tts
+requests
+Pillow
+numpy<2
+imageio-ffmpeg
 arabic-reshaper
 python-bidi

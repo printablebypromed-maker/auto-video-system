@@ -1,4 +1,4 @@
-name: Auto Story Video - Free Forever
+name: Auto Story Video - V6 Ultimate Free
 
 on:
   push:
@@ -6,25 +6,31 @@ on:
       - 'story.txt'
   workflow_dispatch:
     inputs:
-      topic:
-        description: 'موضوع القصة (اختياري - يستخدم story.txt الموجود)'
+      scene_seconds:
+        description: 'مدة كل مشهد بالثواني (0 = تلقائي حسب الصوت، 240 = 24 دقيقة لـ6 مشاهد)'
         required: false
-        default: ''
+        default: '0'
   schedule:
     - cron: '0 8 * * *'
 
 jobs:
   create-story-video:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY || '58901553-4cbbc38b89add51a7c2a' }}
+      SCENE_SECONDS: ${{ github.event.inputs.scene_seconds || '0' }}
+      SEED: '12345'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra
+          pip install --upgrade pip
           pip install -r scripts/requirements.txt
       - name: Run make_story_video.py
         run: python scripts/make_story_video.py
