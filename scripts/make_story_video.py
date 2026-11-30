@@ -37,11 +37,21 @@ FPS = int(os.getenv("VIDEO_FPS", 30))
 VOICE = os.getenv("VOICE", "ar-SA-HamedNeural")
 SEED = int(os.getenv("SEED", 42))
 IMG_MODEL = os.getenv("IMG_MODEL", "flux")
-FONT_PATHS = [
+
+# خطوط لاتينية
+LATIN_FONTS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "C:/Windows/Fonts/arialbd.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 ]
+# خطوط عربية (Noto يدعم أشكال العرض العربية)
+ARABIC_FONTS = [
+    "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+]
+ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 
 
 # ---------------- القصة ----------------
@@ -100,15 +110,15 @@ def make_voice(text, idx):
 
 
 # ---------------- الترجمة ----------------
-def load_font(size):
-    for p in FONT_PATHS:
+def load_font(size, arabic=False):
+    for p in (ARABIC_FONTS if arabic else LATIN_FONTS):
         if os.path.exists(p):
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()
 
 
 def shape(text):
-    if re.search(r"[\u0600-\u06FF]", text):
+    if ARABIC_RE.search(text):
         import arabic_reshaper
         from bidi.algorithm import get_display
         return get_display(arabic_reshaper.reshape(text))
@@ -116,7 +126,8 @@ def shape(text):
 
 
 def caption_array(text):
-    font = load_font(int(W * 0.06))
+    is_ar = bool(ARABIC_RE.search(text))
+    font = load_font(int(W * 0.062), arabic=is_ar)
     probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     max_w, lines, cur = int(W * 0.84), [], ""
     for w in text.split():
@@ -124,17 +135,18 @@ def caption_array(text):
         if probe.textlength(shape(t), font=font) <= max_w:
             cur = t
         else:
-            lines.append(cur)
+            if cur:
+                lines.append(cur)
             cur = w
     if cur:
         lines.append(cur)
-    lh = int(font.size * 1.45)
+    lh = int(font.size * 1.5)
     img = Image.new("RGBA", (W, lh * len(lines) + 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
         s = shape(line)
         d.text(((W - d.textlength(s, font=font)) / 2, 20 + i * lh), s, font=font,
-               fill="white", stroke_width=5, stroke_fill="black")
+               fill="white", stroke_width=6, stroke_fill="black")
     return np.array(img)
 
 
@@ -145,20 +157,22 @@ def cover(clip, factor=1.0):
 
 
 def animate_still(path, dur, idx):
-    base = cover(ImageClip(str(path)), 1.0)
+    base = cover(ImageClip(str(path)), 1.0).set_duration(dur)
     mode = idx % 4
     if mode == 0:      # zoom in
         c = base.resize(lambda t: 1 + 0.10 * t / dur).set_position("center")
     elif mode == 1:    # zoom out
         c = base.resize(lambda t: 1.10 - 0.10 * t / dur).set_position("center")
-    else:              # pan يمين/يسار
-        big = cover(ImageClip(str(path)), 1.15)
-        ex = big.w - W
-        y = -(big.h - H) / 2
-        if mode == 2:
-            c = big.set_position(lambda t: (-ex * t / dur, y))
-        else:
-            c = big.set_position(lambda t: (-ex + ex * t / dur, y))
+    elif mode == 2:    # pan يمين
+        big = cover(ImageClip(str(path)), 1.15).set_duration(dur)
+        ex = max(big.w - W, 1)
+        y = -(max(big.h - H, 0)) / 2
+        c = big.set_position(lambda t: (-ex * min(t / dur, 1), y))
+    else:              # pan يسار
+        big = cover(ImageClip(str(path)), 1.15).set_duration(dur)
+        ex = max(big.w - W, 1)
+        y = -(max(big.h - H, 0)) / 2
+        c = big.set_position(lambda t: (-ex + ex * min(t / dur, 1), y))
     return c.set_duration(dur)
 
 
@@ -171,7 +185,7 @@ def clip_from_video(path, dur):
 
 def build_scene(idx, prompt, text, style, character):
     voice = AudioFileClip(str(make_voice(text, idx)))
-    dur = voice.duration + 0.5
+    dur = max(voice.duration + 0.6, 1.0)
     own = ROOT / "clips" / f"scene_{idx + 1}.mp4"
     if own.exists():
         visual = clip_from_video(own, dur)
@@ -180,7 +194,7 @@ def build_scene(idx, prompt, text, style, character):
     cap = (ImageClip(caption_array(text), transparent=True)
            .set_duration(dur).set_position(("center", int(H * 0.66))))
     scene = CompositeVideoClip([visual, cap], size=(W, H)).set_duration(dur)
-    return scene.set_audio(voice).crossfadein(0.3)
+    return scene.set_audio(voice).crossfadein(0.25)
 
 
 def main():
@@ -189,15 +203,19 @@ def main():
     for i, (p, t) in enumerate(scenes):
         print(f"مشهد {i + 1}/{len(scenes)}")
         clips.append(build_scene(i, p, t, style, character))
-    final = concatenate_videoclips(clips, method="compose", padding=-0.3)
+
+    final = concatenate_videoclips(clips, method="compose")
 
     music = ROOT / "assets" / "music.mp3"
     if music.exists():
-        bg = AudioFileClip(str(music)).volumex(0.10)
-        if bg.duration < final.duration:
-            bg = bg.audio_loop(duration=final.duration)
-        bg = bg.subclip(0, final.duration).audio_fadeout(2)
-        final = final.set_audio(CompositeAudioClip([final.audio, bg]))
+        try:
+            bg = AudioFileClip(str(music)).volumex(0.10)
+            if bg.duration < final.duration:
+                bg = bg.audio_loop(duration=final.duration)
+            bg = bg.subclip(0, final.duration).audio_fadeout(2)
+            final = final.set_audio(CompositeAudioClip([final.audio, bg]))
+        except Exception as e:
+            print("تجاهل الموسيقى:", e)
 
     final.write_videofile(
         str(OUT / "final.mp4"), fps=FPS, codec="libx264", audio_codec="aac",
