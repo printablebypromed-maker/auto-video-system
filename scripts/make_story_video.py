@@ -59,7 +59,8 @@ ARABIC_FONTS = [
     "C:/Windows/Fonts/arialbd.ttf",
 ]
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
-RESAMPLE = getattr(Image, "Resampling", Image.LANCZOS)  # Use LANCZOS (LANCZOS) instead of ANTIALIAS
+RESAMPLE = getattr(Image, "Resampling", Image.LANCZOS)
+
 
 # ------------------------------------------------------------------ القصة
 def read_story():
@@ -103,7 +104,7 @@ def make_image(prompt, style, character, idx):
             if r.status_code == 200 and ctype.startswith("image") and len(r.content) > 20_000:
                 dest.write_bytes(r.content)
                 print(f"  صورة {idx + 1} جاهزة ({len(r.content) // 1024} KB)")
-                time.sleep(16)  # حد الطلبات المجهولة ~15 ثانية
+                time.sleep(16)
                 return dest
             print(f"  محاولة {attempt}: status={r.status_code} type={ctype}")
         except requests.RequestException as e:
@@ -188,10 +189,12 @@ async def _tts(text, dest):
     import edge_tts
     await edge_tts.Communicate(text, VOICE).save(str(dest))
 
+
 def make_voice(text, idx):
     dest = TMP / f"voice_{idx + 1}.mp3"
     asyncio.run(_tts(text, dest))
     return dest
+
 
 def pad_audio(clip, dur):
     """يمدّ الصوت بالصمت حتى المدة المطلوبة."""
@@ -270,8 +273,7 @@ def character_layer(img_path, dur, idx):
     mask = _rounded_mask(cw, ch)
     clip = (ImageClip(card, duration=dur)
             .set_position(("center", int(H * 0.14)))
-            .set_mask(ImageClip(mask, ismask=True, duration=dur))
-    clip = clip.set_position((("center", int(H * 0.14))).set_duration(dur)
+            .set_mask(ImageClip(mask, ismask=True, duration=dur)))
     return clip.set_duration(dur)
 
 
