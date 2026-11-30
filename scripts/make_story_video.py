@@ -44,7 +44,8 @@ FPS = int(os.getenv("VIDEO_FPS", 30))
 VOICE = os.getenv("VOICE", "ar-SA-HamedNeural")
 SEED = int(os.getenv("SEED", "12345"))
 IMG_MODEL = os.getenv("IMG_MODEL", "flux")
-PIXABAY_KEY = os.getenv("PIXABAY_API_KEY", "")
+# مفتاح Pixabay: من البيئة إن وُجد، وإلا القيمة المعروفة
+PIXABAY_KEY = os.getenv("PIXABAY_API_KEY", "").strip() or "58901553-4cbbc38b89add51a7c2a"
 SCENE_SECONDS = float(os.getenv("SCENE_SECONDS", "0"))
 
 LATIN_FONTS = [
@@ -59,7 +60,28 @@ ARABIC_FONTS = [
     "C:/Windows/Fonts/arialbd.ttf",
 ]
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
-RESAMPLE = getattr(Image, "Resampling", Image.LANCZOS)
+
+# --- اختيار مرشّح إعادة التحجيم الصحيح حسب إصدار Pillow ---
+def _pick_resample():
+    try:
+        return Image.Resampling.LANCZOS
+    except AttributeError:
+        pass
+    try:
+        return Image.LANCZOS
+    except AttributeError:
+        return Image.ANTIALIAS
+
+
+RESAMPLE = _pick_resample()
+
+
+def resize_img(im, size):
+    """إعادة تحجيم آمنة مهما كان إصدار Pillow."""
+    try:
+        return im.resize(size, RESAMPLE)
+    except (ValueError, TypeError):
+        return im.resize(size, Image.BICUBIC)
 
 
 # ------------------------------------------------------------------ القصة
@@ -129,8 +151,8 @@ def fetch_background(keyword, idx):
     dest = BG / f"bg_{idx + 1}.mp4"
     if dest.exists() and dest.stat().st_size > 150_000:
         return dest
-    if not keyword or not PIXABAY_KEY:
-        print(f"  تخطي خلفية Pixabay للمشهد {idx + 1}: لا يوجد مفتاح أو كلمة مفتاحية")
+    if not keyword:
+        print(f"  تخطي خلفية متحركة للمشهد {idx + 1}: لا توجد كلمة مفتاحية")
         return None
 
     hits = []
@@ -144,15 +166,16 @@ def fetch_background(keyword, idx):
                 timeout=60,
             )
             if r.status_code != 200:
-                print(f"  pixabay status={r.status_code} {r.text[:120]}")
+                print(f"  pixabay status={r.status_code} {r.text[:200]}")
                 continue
             hits = r.json().get("hits") or []
             if hits:
                 break
         except requests.RequestException as e:
             print("  pixabay err:", e)
+
     if not hits:
-        print(f"  لا توجد خلفية متحركة لـ '{keyword}'، سنستخدم ضبابية الصورة")
+        print(f"  لا توجد خلفية متحركة لـ '{keyword}' - نستخدم ضبابية الصورة")
         return None
 
     for hit in hits:
@@ -179,7 +202,7 @@ def fetch_background(keyword, idx):
 def cover_pil(path, w, h):
     im = Image.open(path).convert("RGB")
     s = max(w / im.width, h / im.height)
-    im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), RESAMPLE)
+    im = resize_img(im, (max(1, int(im.width * s)), max(1, int(im.height * s))))
     left, top = (im.width - w) // 2, (im.height - h) // 2
     return im.crop((left, top, left + w, top + h))
 
@@ -250,7 +273,7 @@ def background_layer(bg_path, img_path, dur, idx):
     ex = max((base.w - W) / 2, 1)
     ey = max((base.h - H) / 2, 1)
     d = 1 if idx % 2 == 0 else -1
-    zoom = 1.0 + 0.02
+    zoom = 1.02
     base = base.resize(lambda t: 1.0 + (zoom - 1.0) * min(t / dur, 1.0))
     base = base.set_position(
         lambda t: (-ex + d * ex * 0.55 * min(t / dur, 1.0), -ey)
@@ -359,7 +382,7 @@ def build_scene(idx, prompt, text, keyword, style, character):
         bg = fetch_background(keyword, idx)
         layers.append(background_layer(bg, face, dur, idx))
         layers.append(character_layer(face, dur, idx))
-        print(f"  مشهد {idx + 1}: خلفية Pixabay + وجه ثابت + Ken Burns")
+        print(f"  مشهد {idx + 1}: خلفية متحركة/ضبابية + وجه ثابت + Ken Burns")
 
     # 3. ترجمة
     layers.append(
@@ -376,6 +399,7 @@ def main():
     style, character, scenes = read_story()
     print(f"عدد المشاهد: {len(scenes)} | seed={SEED} | "
           f"مدة المشهد: {'تلقائي' if SCENE_SECONDS == 0 else f'{SCENE_SECONDS}ث'}")
+    print(f"Pixabay key: {'موجود' if PIXABAY_KEY else 'غير موجود'}")
 
     clips = []
     for i, (prompt, text, keyword) in enumerate(scenes):
