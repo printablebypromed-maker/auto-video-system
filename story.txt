@@ -1,13 +1,12 @@
+# V6 - مسلسل ثلاث شخصيات - الحلقة الأولى (دقيقتان تقريبًا)
 # الصيغة:  وصف الصورة بالإنجليزية | الجملة التي تُروى | كلمة مفتاحية لخلفية متحركة من Pixabay
-# الأسطر #style و #character تُضاف تلقائياً لكل صورة لتثبيت الشكل والوجه.
-# الوجه ثابت عبر كل المشاهد بفضل SEED=12345 (يمكن تغييره من الـ workflow).
+# الوجه والثبات عبر المشاهد بفضل SEED=12345 (في الـ workflow)
 
-#style: cinematic drama still, shot on ARRI Alexa 65, 85mm lens, shallow depth of field, film grain, photorealistic skin texture, perfect anatomy, realistic micro-expressions, 8k, cinematic color grading, warm tones
-#character: a stunning young blonde woman with voluminous wavy hair, sharp clear facial features, flawless porcelain skin, deep expressive eyes, wearing a luxurious black coat over an elegant outfit
+#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution
+#character: three distinct characters: Sarah a young female doctor in white coat, Karim a male engineer in hard hat, Leila a female teacher with glasses
 
-a young woman sitting confidently at a wooden desk in a modern university lecture hall, large windows, golden hour light, students in stylish attire, she holds a silver pen | في قاعة محاضرات الجامعة، جلست بثقة مطلقة، تحمل قلمًا فضيًا بين أصابعها، وعيناها تحرسان سرًا لا يعرفه أحد. | university lecture hall
-a professor holding an exam paper toward a young blonde woman, accusing gesture, classroom full of students watching | وقف الأستاذ أمامها رافعًا ورقة الامتحان: "هذه المرة، الدليل لا يكذب يا آنسة." | classroom students
-the accused woman lifting her head slowly, calm defiant gaze, blurred students in background | لكنها رفعت رأسها ببطء، ونظرت إليه نظرة هادئة، فيها من البراءة أكثر مما فيها من الخوف. | portrait woman face
-another beautiful brunette student staring with tense fear from the background of a lecture hall | في الخلف، كانت سارة تراقب المشهد، ويداها ترتجفان، لأنها تعرف الحقيقة التي يجهلها الجميع. | young woman portrait
-the blonde woman standing up in the lecture hall, speaking in front of everyone, arm extended with confidence | قالت بصوت لم يرتجف: "أنا لم أغش، لكن هناك من وضع الورقة في حقيبتي، وأنا أعرف من هو." | lecture hall interior
-the professor lowering the exam paper with a changed expression, classroom silent, warm light through windows | سقطت الورقة من يد الأستاذ، وساد الصمت، وفي تلك اللحظة فهم الجميع أن التهمة كانت أضعف من الحقيقة. | sunlight window interior
+a modern hospital corridor at dawn, natural light, medical equipment, Sarah in white coat walking with files | في ممر المستشفى المبكر، كانت الطبيبة سارة تتفقد ملفات مرضاتها بخطوات سريعة ووجه هادئ. | hospital corridor
+a construction site with wooden beams and safety gear, Karim directing workers with blueprints in hand | في موقع البناء القريب، كان كريم المهندس يوزع التعليمات على العمال بتركيز وحماس. | construction site
+an empty school classroom with chalkboard and wooden desks, Leila arranging books and papers | في الفصل الدراسي الفارغ، كانت المعلمة ليلى تنظم السبورة والكتب استعدادًا لدروس اليوم. | school classroom
+the three characters meeting at a community center, sitting at a round table, warm friendly conversation | التقى سارة وكريم وليلى في المركز المجتمعي، ويتشاركون قصصهم وأحلامهم حول فنجان قهوة دافئ. | community center
+sunset over city skyline, three friends walking together on a bridge, golden hour glow | عند الغروب، مشوا الثلاثة معًا على الجسر، والسماء تلوّنت بألوان البرتقالي والأمل بالغد الأفضل. | city sunset
