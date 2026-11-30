@@ -1,18 +1,17 @@
 # الصيغة لكل مشهد:   وصف الصورة بالإنجليزية | الجملة التي تُروى (أي لغة)
 # الأسطر التي تبدأ بـ #style و #character تُضاف تلقائيًا لكل صورة لتثبيت الشكل.
 
-#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution
-#character: a 10-year-old Moroccan boy with dark curly hair, warm brown eyes, wearing a blue school backpack and simple clean clothes
+#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution, photorealistic
+#character: a 7-year-old Moroccan girl with braided hair, colorful dress, bare feet, kind eyes
 
-a sleepy Moroccan village street at dawn, soft golden light, a small modest house with blue door | في قرية مغربية هادئة، قبل طلوع الفجر، كان ياسين يستعد للمدرسة.
-close-up of a young boy tying his shoelaces with concentration, morning light through window | ربط ياسين حذاءه بعناية، وقلب ينبض بالأمل بيوم جديد.
-a sickly younger boy lying in bed with pale face, older brother gently adjusting blanket, worried expression | لكن أخاه الأصغر آدم كان مريضًا، وجسده الصغير يرتجف من الحمى.
-the older brother holding a thermometer, looking at it with concern, soft morning shadows | وضع ياسين يده على جبين آدم: "سأعود سريعًا يا صغيري، امكث في الفراش."
-a narrow village alleyway, boy walking briskly with backpack, dust motes in sunbeams | انطلق ياسين يركض في الأزقة الضيقة،-shadows الطويلة ترافقه.
-school gate with Moroccan flag, children entering, boy arriving late head lowered, teacher pointing at watch | وصل البوابة متأخرًا، والمعلم يشير لساعته بوجه عابس: "متأخر مرة أخرى يا ياسين!"
-classroom interior, boy standing at front of class facing teacher, classmates watching, humiliation on face | "قف هنا حتى ينتهي الدرس"، قالها أمام الجميع، فاحمرت وجنتا ياسين.
-boy sitting on floor in corner of classroom, head on knees, silent tears, sunlight through high window | جلس على الأرض في الزاوية، ودمعة ساخنة تسقط على كتف قميصه.
-school courtyard at lunch break, teacher approaching boy with gentle expression, offering sandwich | في الاستراحة، اقترب المعلم بصمت، ومد له سندويتشًا: "كل، ثم أخبرني لماذا تأخرت."
-boy speaking earnestly to teacher, hands gesturing to explain, teacher listening intently, classroom background | حكى ياسين عن آدم، وعن وعده لأمه، فانتقل النظرة من القسوة إلى الفهم.
-teacher kneeling to boy's eye level, hand on shoulder, warm smile, other children watching | انحنى المعلم لمستواه: "غدًا أحضر أخاك للمدرسة، وسنعتني به سويًا."
-sunset over village, two brothers walking home together hand in hand, backpack bouncing, golden hour glow | عند الغروب، مشى الأخوان معًا نحو البيت، والسماء تلون بألوان العفو والمحبة.
+a Moroccan village at sunrise, misty mountains in background, traditional clay houses, golden light | في قرية مغربية، قبل شروق الشمس، كانت أمينة تستيقظ بمفردها.
+close-up of a young girl putting on her school uniform, colorful embroidered dress, morning light | ارتدت أمينة ثوبها المدرسي الملون، وحزمت حقيبتها الصغيرة.
+wide shot of a dusty village road stretching to the horizon, school building in distance, girl walking alone | مشت أمينة على طريق القرية الترابي الطويل نحو المدرسة، وحيدة في صمت الصباح.
+classroom interior, sunlight through windows, wooden desks, teacher writing on blackboard, children listening | في الفصل، كانت أمينة تركز على السبورة، بينما Teacher يكتب الدرس بحروف كبيرة.
+playground during recess, children playing tag and laughing, girl sitting alone on bench under tree | في الاستراحة، كان الأطفال يضحون ويلعبون، بينما جلست أمينة وحيدة على المقعد sotto الشجرة.
+close-up of girl's hands holding a small notebook, drawing a flower, pencil moving on paper | رسمت أمينة زهرة في دفتريها الصغير، تفرغ لونها بالأحمر والأصفر.
+teacher approaching girl with gentle smile, kneeling to her level, other children watching curiously | اقترب المعلم منها بابتسامة لطيفة، وانحنى لمستواها: "لماذا ترسمين وحدك يا أمينة؟"
+girl looking up at teacher, explaining with hand gestures, sad but hopeful expression | أجابت أمينة برسم الزهرة: "هذه لأمي، تعمل في الحقل ولا تستطيع المجيء."
+teacher nodding with understanding, hand on girl's shoulder, warm classroom light | أومأ المعلم بفهم، ووضع يده على كتفها: "سوف نعرض رسمك على الجميع اليوم."
+school gate at sunset, mother waiting with warm shawl, girl running to hug her, golden hour | عند الغريب، كانت أمها تنتظر عند الباب، فهرعت أمينة لتعانقها بقوة.
+two figures walking home together holding hands, village rooftops silhouetted against orange sky | مشت الأم وابنتها معًا نحو البيت، والسماء تلوّن بألوان البرتقالي والوردي.
