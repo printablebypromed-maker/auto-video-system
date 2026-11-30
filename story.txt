@@ -1,12 +1,54 @@
-# V6 - نفس وجه البطل seed 12345
-# الصيغة:  وصف الصورة بالإنجليزية | الجملة التي تُروى بالعربية
+# فيلم قصير: "ساعة ليلى"  (~4 دقائق)
+# صيغة المشهد:   الشخصيات_في_الصورة | وصف الصورة بالإنجليزية | المتحدث: الجملة
+#   - الشخصيات: معرّفات مفصولة بفاصلة (ahmed,salma,karim) أو - إن لم يكن أحد في الصورة
+#   - المتحدث: ahmed / salma / karim / narrator
+# تم التحديث لتشغيل الـ workflow: 2026-11-30 20:45
 
-#style: cinematic movie, adventure film style, 4k, ultra realistic, 35mm lens, natural light, film grain, high detail
-#character: same young Moroccan woman, age 22, long black wavy hair, brown eyes, beautiful face, same face, consistent character, detailed face, wearing traditional Moroccan djellaba
+#style: cinematic film still, ultra realistic, anamorphic lens, shallow depth of field, warm tungsten light, teal and orange color grading, film grain, high detail, no text
+#narrator: ar-SA-ZariyahNeural
 
-a young Moroccan woman walking through a magical forest at dawn, full body shot, legs walking forward, mouth talking, eyes blinking, hair flowing in wind, cinematic adventure film | في فجر سحري، تمشي الفتاة المغربية في الغابة، شعرها يطير مع الريح، وعيناها تلمعان بالأمل.
-close-up of the Moroccan woman speaking to camera, mouth moving, eyes expressive, forest background soft focus | تحكي قصتها للكاميرا، فمها يتحرك بكلمات عربية جميلة، والغابة خلفها تحكي أسرارها.
-medium shot of the woman walking on a forest path, trees towering, golden sunlight filtering through leaves | تسير على المسار بين الأشجار العملاقة، والشمس الذهبية تخترق الأوراق فوق رأسها.
-low angle shot of the woman looking up at a huge ancient tree, mouth open in wonder, hair flowing, legs steady | تنظر إلى شجرة قديمة ضخمة بوجه مليء بالدهشة، وشعرها يرقص في الهواء.
-side angle of the woman walking across a wooden bridge over a stream, water flowing, hair blowing, face calm | تمر فوق جسر خشبي فوق جدول مائي، وشعرها يطير، ووجهها هادئ وسعيد.
-wide shot of the woman reaching a clearing at sunrise, forest spreading out, arms open, face glowing with joy | تصل إلى مساحة مفتوحة عند شروق الشمس، والغابة تمتد أمامها، وذراعيها مفتوحتان، ووجهها يضيء بالفرح.
+#char: ahmed | ar-MA-JamalNeural | an elderly Moroccan watchmaker, 78 years old, white beard, round wire glasses, gentle eyes, beige wool djellaba
+#char: salma | ar-MA-MounaNeural | a young Moroccan woman, 22 years old, long dark curly hair, denim jacket, a vintage camera around her neck, determined eyes
+#char: karim | ar-EG-ShakirNeural | a tired Moroccan man in his forties, short graying beard, dark worn coat, dusty backpack
+
+- | empty narrow old medina alley at dawn, soft mist, blue wooden doors, one small shop glowing with warm light | narrator: في أزقة المدينة القديمة، كان هناك محل صغير لا يعرف الصمت، فيه ألف ساعة تدق معاً.
+ahmed | wide shot of a tiny watchmaker workshop, hundreds of antique clocks on the walls, an old man at a workbench with a magnifying loupe | narrator: هناك يجلس سي أحمد، صانع الساعات، منذ ثمانية وأربعين عاماً، يصلح الوقت لمن أضاعه.
+ahmed | extreme close-up of an old man's hands holding tiny tweezers over watch gears, shallow depth of field | narrator: يداه ترتجفان قليلاً من العمر، لكنهما لم تخطئا ترساً واحداً قط.
+- | wide shot of walls covered with antique clocks and pocket watches, dusty golden light through a small window | narrator: كل ساعة هنا تحمل حكاية، وسي أحمد يعرف صاحب كل حكاية بالاسم.
+salma | young woman standing at a shop doorway with a backpack, backlit by morning light, hesitant expression | narrator: وعند الباب وقفت سلمى، حفيدته، تحمل سراً أثقل من حقيبتها.
+ahmed,salma | medium shot, granddaughter sits beside the old watchmaker at the workbench, he smiles at her, warm light | ahmed: تأخرتِ يا صغيرتي. الشاي بارد، لكن قلبي دافئ برؤيتك.
+ahmed,salma | the old man points at the vintage camera hanging from the young woman's neck, curious smile | ahmed: وما هذه الآلة التي لا تفارق رقبتك يا سلمى؟
+salma | close-up of the young woman holding her vintage camera proudly, soft smile | salma: كاميرتي يا جدي. أصور بها الأشياء التي تختفي قبل أن تُنسى.
+salma | close-up of the young woman looking down, biting her lip, wanting to speak | salma: جدي، لدي شيء أريد أن أقوله لك... لكنني لا أعرف كيف أبدأ.
+ahmed | close-up of the old watchmaker, gentle knowing look behind round glasses | ahmed: علمتني الساعات يا سلمى أن الكلام الصادق لا يحتاج إلى بداية.
+- | shop door with a small brass bell ringing, silhouette of a man entering with a dusty backpack, strong backlight | narrator: وقبل أن تنطق، رنّ جرس الباب، ودخل رجل غريب يحمل غبار طريق طويل.
+karim | medium shot of a tired man standing inside the watch shop, holding a small cloth bundle against his chest | narrator: كان اسمه كريم، وفي يده قطعة قماش قديمة يضمها كأنها قلب صغير.
+ahmed,karim | two-shot across a wooden counter, the old man looks up, the stranger places a cloth bundle on the counter | karim: سيدي، أبحث عن أمهر صانع ساعات في هذه المدينة. قالوا لي إنه أنت.
+ahmed,karim | the old watchmaker offering a glass of mint tea to the weary stranger across the counter, kind gesture | ahmed: اجلس يا بني، تبدو كمن مشى من آخر الدنيا. هل أصب لك كأس شاي؟
+karim | the tired man shaking his head gently, holding the cloth bundle with both hands, sad eyes | karim: شكراً سيدي. لكن هذه الأمانة أثقل من أن أحملها أكثر.
+karim | close-up of a man's hands unfolding cloth to reveal an antique silver pocket watch with cracked glass | karim: هذه الساعة توقفت منذ سنوات. لا أحد استطاع إصلاحها.
+ahmed | extreme close-up of the old watchmaker's face, eyes wide with shock, tears forming | narrator: نظر سي أحمد إلى الساعة، فتوقف الزمن في عينيه هو أيضاً.
+- | macro shot of the back of an antique silver pocket watch with a delicate floral engraving, no letters | ahmed: هذا النقش... أنا من حفره بيدي قبل ثلاثين عاماً.
+salma,ahmed | the young woman places a worried hand on her grandfather's shoulder, concerned face | salma: جدي؟ ما بك؟ هل تعرف هذه الساعة؟
+ahmed | the old man pressing the pocket watch against his chest, eyes closed, deeply emotional | ahmed: صنعتها لليلى، جدتك. وضاعت منا يوم الفيضان، وظننتها ضاعت إلى الأبد.
+karim | the tired man lowering his gaze, ashamed but sincere, dim light | karim: أبي وجدها في الوحل ذلك اليوم. بحث عنكم طويلاً ولم يجدكم، فاحتفظ بها عمره كله.
+karim | the man holding an old folded paper letter, emotional, soft light | karim: قبل أن يموت قال لي: أعدها لصاحبها، واطلب منه السماح عني.
+ahmed,karim | the old watchmaker stands and puts a kind hand on the stranger's shoulder, warm light | ahmed: لا سماح بين الطيبين يا بني. أنت أعدت إليّ نصف عمري.
+- | old medina at dusk, rain starting, glowing lamps, wet cobblestones, cinematic | narrator: وعندما أمطرت السماء، بقي الثلاثة في المحل، وبدأ سي أحمد العمل.
+ahmed,salma,karim | three people around a workbench under a warm lamp, the old man repairing, the young woman holding the lamp, the man watching | narrator: فتح الساعة بحذر، وسلمى تمسك المصباح، وكريم يراقب بصمت.
+- | rain streaming down a small shop window at night, blurred warm lights inside, cozy and nostalgic | narrator: مرت الساعات، والمطر يطرق النافذة، وسي أحمد يحكي لهما كيف أحب ليلى.
+ahmed | the old watchmaker smiling dreamily while working, memories in his eyes, warm lamp light | ahmed: كانت تأتي كل خميس بساعة معطلة، حتى فهمت أنها تأتي لترى صانعها.
+salma | close-up of the young woman's face lit by lamplight, looking at her grandfather with love and guilt | narrator: وفي ضوء المصباح، فهمت سلمى أن الصمت أصعب من أي اعتراف.
+salma,ahmed | the young woman whispers to her grandfather at the workbench, serious, his tools paused | salma: جدي... لقد قُبلت في منحة للدراسة في الخارج. سأسافر غداً صباحاً.
+ahmed | the old man slowly lifts his head and takes off his glasses, eyes shining, calm and wise | narrator: لم يغضب سي أحمد. خلع نظارته، وابتسم ابتسامة من يعرف الحكاية من أولها.
+ahmed,salma | the old man holds his granddaughter's hand across the workbench, tender moment | ahmed: كنت أعلم يا حبيبتي. رأيت الحقيبة في عينيك منذ شهور.
+salma | the young woman tearing up and smiling through tears | salma: وأنت لست حزيناً؟ ستبقى وحدك مع كل هذه الساعات!
+ahmed | the old man looking at the hundreds of clocks around him, smiling wisely, warm glow | ahmed: وحدي؟ عندي ألف ساعة، وذكرياتك، ورجل طيب جاء يذكرني بأن الأشياء الضائعة تعود.
+karim | the tired man smiling faintly for the first time, relieved, soft light | narrator: وللمرة الأولى منذ سنوات، ابتسم كريم.
+- | macro shot of pocket watch gears, a tiny gear starting to turn, golden light | narrator: وفي منتصف الليل، أدار سي أحمد المفتاح الصغير... فدقّت الساعة من جديد.
+ahmed,salma,karim | three people listening in wonder to a pocket watch, tears of joy, warm golden glow | narrator: ساد صمت عجيب، ثم دمعت العيون الثلاث معاً.
+ahmed,salma | the old man places the silver pocket watch in his granddaughter's hands and closes her fingers around it, tender | ahmed: خذيها معك يا سلمى. كلما دقت، تذكري أن الوقت لا يأخذ من نحبهم، بل يعلمنا كيف نعود إليهم.
+salma | young woman at a train station in morning light, holding a silver pocket watch to her ear, suitcase beside her, emotional smile | narrator: وفي الصباح، عند محطة القطار، فتحت سلمى الساعة وسمعت دقاتها تشبه نبض جدها.
+salma | young woman looking out of a moving train window at passing green hills and golden light, pocket watch in her lap, peaceful | narrator: ومع كل محطة، كانت الدقات ترافقها وتهمس: البيت ليس مكاناً، بل من ينتظرك.
+ahmed,karim | wide shot, the old man and the stranger sitting together on the shop doorstep sharing tea at sunset, peaceful | narrator: أما سي أحمد وكريم، فجلسا على عتبة المحل يشربان الشاي، كأنهما صديقان منذ ثلاثين عاماً.
+- | final wide shot of the old medina alley at golden hour, the watch shop glowing with warm light, serene ending | narrator: وهكذا تعلمنا أن الوقت لا يضيع... ما دام هناك من ينتظرنا.
