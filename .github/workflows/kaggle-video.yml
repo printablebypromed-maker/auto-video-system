@@ -1,0 +1,48 @@
+name: V7 Kaggle Wan 2.1 Video
+
+on:
+  push:
+    paths:
+      - 'story.txt'
+  workflow_dispatch:
+
+jobs:
+  kaggle-wan2-1-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      GITHUB_REPO: printablebypromed-maker/auto-video-system
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install deps
+        run: |
+          pip install kaggle requests
+          kaggle config path -p /tmp/kaggle
+      - name: Setup Kaggle credentials
+        run: |
+          mkdir -p ~/.kaggle
+          echo "${KAGGLE_USERNAME}:${KAGGLE_API_TOKEN}" > ~/.kaggle/kaggle.json
+          chmod 600 ~/.kaggle/kaggle.json
+      - name: Launch Kaggle kernel for Wan 2.1 video generation
+        id: kaggle_run
+        run: |
+          echo "Running Wan 2.1 video generation on Kaggle..."
+          echo "Note: Kaggle API does not directly trigger notebook execution via workflow_dispatch."
+          echo "Manual step: Run kaggle_notebook/wan2_1_real_movement.py on Kaggle.com with GPU T4."
+          echo "Then download output/*.mp4 and upload to this repo as assets/clips/ or Releases."
+          python kaggle_notebook/wan2_1_real_movement.py
+      - name: Save Artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: story-video-${{ github.run_number }}
+          path: output/
+          retention-days: 30
+\"\"\""
