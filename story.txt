@@ -1,12 +1,12 @@
-# V6 - مسلسل ثلاث شخصيات - الحلقة الأولى (دقيقتان تقريبًا)
+# V7 - مسلسل ثلاث شخصيات - الحلقة الأولى (دقيقتان تقريبًا)
 # الصيغة:  وصف الصورة بالإنجليزية | الجملة التي تُروى | كلمة مفتاحية لخلفية متحركة من Pixabay
-# الوجه والثبات عبر المشاهد بفضل SEED=12345 (في الـ workflow)
+# الوجه ثابت عبر كل المشاهد بفضل SEED=12345
 
-#style: cinematic photo, ultra realistic, 35mm lens, natural light, film grain, high detail, 8k resolution
-#character: three distinct characters: Sarah a young female doctor in white coat, Karim a male engineer in hard hat, Leila a female teacher with glasses
+#style: cinematic drama still, shot on ARRI Alexa 65, 85mm lens, shallow depth of field, film grain, photorealistic skin texture, perfect anatomy, realistic micro-expressions, 8k, cinematic color grading, warm tones
+#character: a stunning young blonde woman with voluminous wavy hair, sharp clear facial features, flawless porcelain skin, deep expressive eyes, wearing a luxurious black coat over an elegant outfit
 
 a modern hospital corridor at dawn, natural light, medical equipment, Sarah in white coat walking with files | في ممر المستشفى المبكر، كانت الطبيبة سارة تتفقد ملفات مرضاتها بخطوات سريعة ووجه هادئ. | hospital corridor
 a construction site with wooden beams and safety gear, Karim directing workers with blueprints in hand | في موقع البناء القريب، كان كريم المهندس يوزع التعليمات على العمال بتركيز وحماس. | construction site
-an empty school classroom with chalkboard and wooden desks, Leila arranging books and papers | في الفصل الدراسي الفارغ، كانت المعلمة ليلى تنظم السبورة والكتب استعدادًا لدروس اليوم. | school classroom
+an empty school classroom with chalkboard and wooden desks, Leila arranging books and papers | في الفصل الدراسي الفارغ، كانت المعلمة ليلى تنظم السبورة والكتب استعداداً لدروس اليوم. | school classroom
 the three characters meeting at a community center, sitting at a round table, warm friendly conversation | التقى سارة وكريم وليلى في المركز المجتمعي، ويتشاركون قصصهم وأحلامهم حول فنجان قهوة دافئ. | community center
-sunset over city skyline, three friends walking together on a bridge, golden hour glow | عند الغروب، مشوا الثلاثة معًا على الجسر، والسماء تلوّنت بألوان البرتقالي والأمل بالغد الأفضل. | city sunset
+sunset over city skyline, three friends walking together on a bridge, golden hour glow | عند الغروب، مشوا الثلاثة معاً على الجسر، والسماء تلوّن بألوان البرتقالي والأمل بالغد الأفضل. | city sunset
