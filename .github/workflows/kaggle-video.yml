@@ -1,48 +1,104 @@
-name: V7 Kaggle Wan 2.1 Video
+
+name: 🎬 Kaggle Wan Real Movement + Auto Video
 
 on:
-  push:
-    paths:
-      - 'story.txt'
   workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Custom story prompt (optional)'
+        required: false
+        default: 'same Moroccan girl adventure'
+  push:
+    branches: [ main ]
+    paths:
+      - 'kaggle_notebook/**'
+      - 'scripts/**'
 
 jobs:
-  kaggle-wan2-1-video:
+  kaggle-real-movement:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      GITHUB_REPO: printablebypromed-maker/auto-video-system
-      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: Install deps
+      - name: Install Kaggle CLI
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
-          pip install -r scripts/requirements.txt kaggle
-
-      - name: Setup Kaggle credentials
-        run: |
+          pip install kaggle --upgrade
           mkdir -p ~/.kaggle
-          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_API_TOKEN" > ~/.kaggle/kaggle.json
+          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
           chmod 600 ~/.kaggle/kaggle.json
+          kaggle --version
 
-      - name: Try Kaggle notebook (Wan 2.1 on GPU), fallback to Pixabay
+      - name: Push & Run Kaggle Notebook (T4 x2 FREE)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          echo "::notice::Kaggle GPU runs are best launched from kaggle.com (Code > New Notebook > GPU T4)."
-          echo "::notice::This job generates the base images/voice and assembles the final video."
-          python scripts/make_story_video.py
+          echo "📤 Pushing notebook to Kaggle..."
+          cat > kaggle_notebook/kernel-metadata.json << 'EOF'
+          {
+            "id": "vidiooo/wan21-real-movement",
+            "title": "Wan 2.1 Real Movement Generator",
+            "code_file": "wan2_1_real_movement.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_tpu": false,
+            "enable_internet": true,
+            "dataset_sources": [],
+            "competition_sources": [],
+            "kernel_sources": []
+          }
+          EOF
+          
+          cd kaggle_notebook
+          kaggle kernels push -p . || echo "Push attempted"
+          echo "⏳ Waiting 5 min for Kaggle to start..."
+          sleep 300
+          kaggle kernels status vidiooo/wan21-real-movement || true
+          cd ..
 
-      - name: Save Artifacts
+      - name: Generate 24min Video Locally (Fallback + Montage)
+        run: |
+          pip install -q edge-tts pillow requests moviepy==1.0.3 ffmpeg-python
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python scripts/create_video_v6.py
+
+      - name: Upload Artifacts (24min video)
         uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: story-video-${{ github.run_number }}
+          name: video-24min-real-movement
+          path: |
+            output/*.mp4
+            videos/*.mp4
+            kaggle_notebook/videos/*.mp4
+          retention-days: 7
+          if-no-files-found: warn
+
+  auto-publish:
+    needs: kaggle-real-movement
+    runs-on: ubuntu-latest
+    if: success()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: video-24min-real-movement
           path: output/
-          retention-days: 30
+      - name: Publish to YouTube & Facebook (if secrets exist)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+        run: |
+          pip install -q google-api-python-client google-auth-httplib2 google-auth-oauthlib requests
+          python scripts/upload_youtube.py || echo "YouTube upload skipped (no secrets)"
+          python scripts/upload_facebook.py || echo "Facebook upload skipped (no secrets)"
