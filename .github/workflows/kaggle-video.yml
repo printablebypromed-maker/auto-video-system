@@ -25,54 +25,76 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install deps
+      - name: Install ffmpeg + python deps
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip -q
           pip install -q kaggle edge-tts pillow requests moviepy==1.0.3
+          echo "--- versions ---"
+          kaggle --version
 
       - name: Setup Kaggle credentials
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
+          echo "username_len=${#KAGGLE_USERNAME} token_len=${#KAGGLE_API_TOKEN}"
           if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_API_TOKEN" ]; then
-            echo "❌ Missing KAGGLE_USERNAME or KAGGLE_API_TOKEN secrets"; exit 1
+            echo "❌ Missing KAGGLE_USERNAME or KAGGLE_API_TOKEN secrets"
+            exit 1
           fi
           mkdir -p ~/.kaggle
-          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_API_TOKEN" > ~/.kaggle/kaggle.json
+          python - <<'PY'
+          import json, os
+          u = os.environ["KAGGLE_USERNAME"]
+          k = os.environ["KAGGLE_API_TOKEN"]
+          with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
+              json.dump({"username": u, "key": k}, f)
+          print("✅ kaggle.json written")
+          PY
           chmod 600 ~/.kaggle/kaggle.json
-          echo "✅ kaggle.json written for user: $KAGGLE_USERNAME"
+          echo "--- verify json parses ---"
+          python -c "import json,os; d=json.load(open(os.path.expanduser('~/.kaggle/kaggle.json'))); print('user=',d['username'],'key_prefix=',d['key'][:3])"
+
+      - name: Write kernel metadata
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          python - <<'PY'
+          import json, os
+          slug = os.environ["KAGGLE_USERNAME"] + "/wan21-real-movement"
+          meta = {
+              "id": slug,
+              "title": "Wan 2.1 Real Movement Generator",
+              "code_file": "wan2_1_real_movement.py",
+              "language": "python",
+              "kernel_type": "script",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_tpu": False,
+              "enable_internet": True,
+              "dataset_sources": [],
+              "competition_sources": [],
+              "kernel_sources": []
+          }
+          with open("kaggle_notebook/kernel-metadata.json", "w") as f:
+              json.dump(meta, f, indent=2)
+          print("--- kernel-metadata.json ---")
+          print(json.dumps(meta, indent=2))
+          PY
 
       - name: Push kernel to Kaggle
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          KERNEL_SLUG="${KAGGLE_USERNAME}/wan21-real-movement"
-          echo "KERNEL_REF=$KERNEL_SLUG" >> "$GITHUB_ENV"
-          cat > kaggle_notebook/kernel-metadata.json << EOF
-          {
-            "id": "${KERNEL_SLUG}",
-            "title": "Wan 2.1 Real Movement Generator",
-            "code_file": "wan2_1_real_movement.py",
-            "language": "python",
-            "kernel_type": "script",
-            "is_private": true,
-            "enable_gpu": true,
-            "enable_tpu": false,
-            "enable_internet": true,
-            "dataset_sources": [],
-            "competition_sources": [],
-            "kernel_sources": []
-          }
-          EOF
-          cd kaggle_notebook
-          echo "📤 Pushing kernel: $KERNEL_SLUG"
-          kaggle kernels push -p .
+          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
+          echo "KERNEL_REF=$KERNEL_REF" >> "$GITHUB_ENV"
+          echo "📤 Pushing kernel: $KERNEL_REF"
+          kaggle kernels push --path kaggle_notebook
+          echo "push exit code: $?"
 
       - name: Wait for Kaggle kernel to finish
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
           echo "⏳ Polling kernel status (max ~100 min)..."
           for i in $(seq 1 120); do
@@ -81,9 +103,8 @@ jobs:
             if echo "$OUT" | grep -qi "complete"; then
               echo "✅ Kernel complete"; break
             fi
-            if echo "$OUT" | grep -qi -E "error|cancelled|failed"; then
-              echo "⚠️ Kernel ended with non-success status - will still try to fetch outputs"
-              break
+            if echo "$OUT" | grep -qiE "error|cancel|fail"; then
+              echo "⚠️ Kernel ended non-success"; break
             fi
             sleep 45
           done
@@ -92,10 +113,18 @@ jobs:
         run: |
           mkdir -p kaggle_notebook/videos
           echo "📥 Downloading kernel output..."
-          kaggle kernels output "$KERNEL_REF" -p kaggle_notebook/videos || echo "⚠️ output download failed"
-          echo "--- files ---"
+          kaggle kernels output "$KERNEL_REF" --path kaggle_notebook/videos || echo "⚠️ output download failed"
+          echo "--- downloaded mp4 files ---"
+          find kaggle_notebook/videos -name '*.mp4' -exec ls -lh {} \; || true
+          echo "--- all files ---"
           ls -la kaggle_notebook/videos || true
-          find kaggle_notebook/videos -name '*.mp4' -exec ls -lh {} \;
+
+      - name: Show Kaggle kernel log (for debugging)
+        if: always()
+        run: |
+          echo "📜 Kernel log:"
+          kaggle kernels output "$KERNEL_REF" --path /tmp/klog -o 2>/dev/null || true
+          find /tmp/klog -name '*.log' -exec sh -c 'echo "===== {} ====="; tail -80 {}' \; || true
 
       - name: Generate 24min Video (real Kaggle clips + montage)
         run: |
@@ -131,5 +160,5 @@ jobs:
           FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
         run: |
           pip install -q google-api-python-client google-auth-httplib2 google-auth-oauthlib requests
-          python scripts/upload_youtube.py || echo "YouTube upload skipped (no secrets)"
-          python scripts/upload_facebook.py || echo "Facebook upload skipped (no secrets)"
+          python scripts/upload_youtube.py || echo "YouTube upload skipped"
+          python scripts/upload_facebook.py || echo "Facebook upload skipped"
