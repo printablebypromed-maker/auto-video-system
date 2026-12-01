@@ -1,8 +1,8 @@
-
 """
 Wan 2.1 1.3B - Real Full Body Movement
 Runs on Kaggle T4 x2 30h/week FREE - Internet ON required
 Generates same face with seed 12345, mouth + eyes + hair + legs moving
+Trigger: 2026-12-01 test run
 """
 
 import torch
