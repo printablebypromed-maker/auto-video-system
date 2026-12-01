@@ -30,42 +30,66 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           python -m pip install --upgrade pip -q
-          pip install -q kaggle edge-tts pillow requests moviepy==1.0.3
-          echo "--- versions ---"
+          pip install -q --upgrade kaggle edge-tts pillow requests moviepy==1.0.3
+          echo "--- kaggle version ---"
           kaggle --version
 
-      - name: Setup Kaggle credentials
+      - name: Write kaggle credentials
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
-          echo "username_len=${#KAGGLE_USERNAME} token_len=${#KAGGLE_API_TOKEN}"
-          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_API_TOKEN" ]; then
-            echo "❌ Missing KAGGLE_USERNAME or KAGGLE_API_TOKEN secrets"
+          set -e
+          # accept either KAGGLE_API_TOKEN or legacy KAGGLE_KEY
+          TOKEN="${KAGGLE_API_TOKEN:-$KAGGLE_KEY}"
+          echo "username_len=${#KAGGLE_USERNAME}"
+          echo "token_len=${#TOKEN}"
+          echo "username_repr=[${KAGGLE_USERNAME}]"
+          if [ -z "$KAGGLE_USERNAME" ]; then
+            echo "❌ KAGGLE_USERNAME secret is empty/missing"; exit 1
+          fi
+          if [ -z "$TOKEN" ]; then
+            echo "❌ KAGGLE_API_TOKEN (or KAGGLE_KEY) secret is empty/missing"; exit 1
+          fi
+          # strip CR/LF/whitespace that often sneak into pasted secrets
+          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
+          TOKEN_CLEAN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+          echo "username_clean=[${USER_CLEAN}] token_clean_len=${#TOKEN_CLEAN}"
+          mkdir -p ~/.kaggle
+          python - "$USER_CLEAN" "$TOKEN_CLEAN" <<'PY'
+          import json, os, sys
+          u, k = sys.argv[1], sys.argv[2]
+          path = os.path.expanduser("~/.kaggle/kaggle.json")
+          with open(path, "w") as f:
+              json.dump({"username": u, "key": k}, f)
+          os.chmod(path, 0o600)
+          print("✅ kaggle.json written; key first/last chars:", k[:2] + "..." + k[-2:])
+          PY
+
+      - name: Test Kaggle authentication
+        run: |
+          echo "🔎 Testing Kaggle API auth (list own datasets)..."
+          if kaggle datasets list -m 2>&1 | tee /tmp/auth.log; then
+            echo "✅ Auth OK"
+          else
+            echo "❌ Auth FAILED. Raw error:"
+            cat /tmp/auth.log
+            echo "---- hint ----"
+            echo "401 => username/key mismatch. Regenerate token on kaggle.com/settings and re-paste."
             exit 1
           fi
-          mkdir -p ~/.kaggle
-          python - <<'PY'
-          import json, os
-          u = os.environ["KAGGLE_USERNAME"]
-          k = os.environ["KAGGLE_API_TOKEN"]
-          with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
-              json.dump({"username": u, "key": k}, f)
-          print("✅ kaggle.json written")
-          PY
-          chmod 600 ~/.kaggle/kaggle.json
-          echo "--- verify json parses ---"
-          python -c "import json,os; d=json.load(open(os.path.expanduser('~/.kaggle/kaggle.json'))); print('user=',d['username'],'key_prefix=',d['key'][:3])"
 
       - name: Write kernel metadata
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          python - <<'PY'
-          import json, os
-          slug = os.environ["KAGGLE_USERNAME"] + "/wan21-real-movement"
+          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
+          python - "$USER_CLEAN" <<'PY'
+          import json, sys
+          user = sys.argv[1]
           meta = {
-              "id": slug,
+              "id": f"{user}/wan21-real-movement",
               "title": "Wan 2.1 Real Movement Generator",
               "code_file": "wan2_1_real_movement.py",
               "language": "python",
@@ -80,7 +104,6 @@ jobs:
           }
           with open("kaggle_notebook/kernel-metadata.json", "w") as f:
               json.dump(meta, f, indent=2)
-          print("--- kernel-metadata.json ---")
           print(json.dumps(meta, indent=2))
           PY
 
@@ -88,11 +111,11 @@ jobs:
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
+          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
+          KERNEL_REF="${USER_CLEAN}/wan21-real-movement"
           echo "KERNEL_REF=$KERNEL_REF" >> "$GITHUB_ENV"
           echo "📤 Pushing kernel: $KERNEL_REF"
           kaggle kernels push --path kaggle_notebook
-          echo "push exit code: $?"
 
       - name: Wait for Kaggle kernel to finish
         run: |
@@ -114,17 +137,7 @@ jobs:
           mkdir -p kaggle_notebook/videos
           echo "📥 Downloading kernel output..."
           kaggle kernels output "$KERNEL_REF" --path kaggle_notebook/videos || echo "⚠️ output download failed"
-          echo "--- downloaded mp4 files ---"
           find kaggle_notebook/videos -name '*.mp4' -exec ls -lh {} \; || true
-          echo "--- all files ---"
-          ls -la kaggle_notebook/videos || true
-
-      - name: Show Kaggle kernel log (for debugging)
-        if: always()
-        run: |
-          echo "📜 Kernel log:"
-          kaggle kernels output "$KERNEL_REF" --path /tmp/klog -o 2>/dev/null || true
-          find /tmp/klog -name '*.log' -exec sh -c 'echo "===== {} ====="; tail -80 {}' \; || true
 
       - name: Generate 24min Video (real Kaggle clips + montage)
         run: |
