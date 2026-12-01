@@ -15,6 +15,7 @@ on:
 jobs:
   kaggle-real-movement:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,23 +29,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          pip install -q edge-tts pillow requests moviepy==1.0.3
+          pip install -q kaggle edge-tts pillow requests moviepy==1.0.3
 
       - name: Setup Kaggle credentials
-        run: |
-          mkdir -p ~/.kaggle
-          echo "${KAGGLE_USERNAME}:${KAGGLE_API_TOKEN}" > ~/.kaggle/kaggle.json
-          chmod 600 ~/.kaggle/kaggle.json
-
-      - name: Launch Kaggle kernel for Wan 2.1 video generation
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          echo "📤 Pushing notebook to Kaggle..."
-          cat > kaggle_notebook/kernel-metadata.json << 'EOF'
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_API_TOKEN" ]; then
+            echo "❌ Missing KAGGLE_USERNAME or KAGGLE_API_TOKEN secrets"; exit 1
+          fi
+          mkdir -p ~/.kaggle
+          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_API_TOKEN" > ~/.kaggle/kaggle.json
+          chmod 600 ~/.kaggle/kaggle.json
+          echo "✅ kaggle.json written for user: $KAGGLE_USERNAME"
+
+      - name: Push kernel to Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          KERNEL_SLUG="${KAGGLE_USERNAME}/wan21-real-movement"
+          echo "KERNEL_REF=$KERNEL_SLUG" >> "$GITHUB_ENV"
+          cat > kaggle_notebook/kernel-metadata.json << EOF
           {
-            "id": "vidiooo/wan21-real-movement",
+            "id": "${KERNEL_SLUG}",
             "title": "Wan 2.1 Real Movement Generator",
             "code_file": "wan2_1_real_movement.py",
             "language": "python",
@@ -59,16 +67,38 @@ jobs:
           }
           EOF
           cd kaggle_notebook
-          kaggle kernels push -p . || echo "Push attempted"
-          echo "⏳ Waiting 5 min for Kaggle to start..."
-          sleep 300
-          kaggle kernels status vidiooo/wan21-real-movement || true
-          cd ..
+          echo "📤 Pushing kernel: $KERNEL_SLUG"
+          kaggle kernels push -p .
 
-      - name: Generate 24min Video Locally (Fallback + Montage)
+      - name: Wait for Kaggle kernel to finish
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          pip install -q edge-tts pillow requests moviepy==1.0.3
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          echo "⏳ Polling kernel status (max ~100 min)..."
+          for i in $(seq 1 120); do
+            OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
+            echo "[$i] $OUT"
+            if echo "$OUT" | grep -qi "complete"; then
+              echo "✅ Kernel complete"; break
+            fi
+            if echo "$OUT" | grep -qi -E "error|cancelled|failed"; then
+              echo "⚠️ Kernel ended with non-success status - will still try to fetch outputs"
+              break
+            fi
+            sleep 45
+          done
+
+      - name: Download generated videos from Kaggle
+        run: |
+          mkdir -p kaggle_notebook/videos
+          echo "📥 Downloading kernel output..."
+          kaggle kernels output "$KERNEL_REF" -p kaggle_notebook/videos || echo "⚠️ output download failed"
+          echo "--- files ---"
+          ls -la kaggle_notebook/videos || true
+          find kaggle_notebook/videos -name '*.mp4' -exec ls -lh {} \;
+
+      - name: Generate 24min Video (real Kaggle clips + montage)
+        run: |
           python scripts/create_video_v6.py
 
       - name: Upload Artifacts (24min video)
