@@ -1,7 +1,4 @@
-moviepy==1.0.3
-Pillow==9.5.0
-numpy<2
-requests
 edge-tts
-arabic-reshaper
-python-bidi
+pillow
+requests
+moviepy==1.0.3
