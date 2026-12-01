@@ -17,3 +17,5 @@ ziad | medium shot of a well-dressed ambitious man standing in the dark doorway,
 ziad | close-up of his cold face, jaw tight, fists clenched in silent greed | narrator: وعينهُ لم تكن تحب سوى الورثة والسيطرة.
 mansour | handing a folded parchment letter to his daughter, speaking in a low urgent whisper | mansour: إن حدث لي شيء، هذه الورقة يجب ألا تقع في يد زياد أبداً. هاتيها للمحامي فوراً.
 yasmine | hiding the letter quickly inside the pocket of her silk dress, determined and terrified nod | yasmine: أقسم أنني أحفظها برموش عيني يا أبتي.
+
+# Test trigger for V6 - 2026-12-01
