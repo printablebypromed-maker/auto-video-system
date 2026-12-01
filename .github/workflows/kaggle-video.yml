@@ -16,6 +16,10 @@ jobs:
   kaggle-real-movement:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,62 +34,60 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           python -m pip install --upgrade pip -q
-          pip install -q --upgrade kaggle edge-tts pillow requests moviepy==1.0.3
-          echo "--- kaggle version ---"
+          # kaggle >= 1.8.0 is REQUIRED for KGAT_ access tokens
+          pip install -q --upgrade "kaggle>=1.8.0" edge-tts pillow requests moviepy==1.0.3
+          echo "--- installed kaggle version ---"
+          python -c "import kaggle; print('kaggle', kaggle.__version__)"
           kaggle --version
 
       - name: Write kaggle credentials
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
           set -e
-          # accept either KAGGLE_API_TOKEN or legacy KAGGLE_KEY
           TOKEN="${KAGGLE_API_TOKEN:-$KAGGLE_KEY}"
-          echo "username_len=${#KAGGLE_USERNAME}"
-          echo "token_len=${#TOKEN}"
-          echo "username_repr=[${KAGGLE_USERNAME}]"
-          if [ -z "$KAGGLE_USERNAME" ]; then
-            echo "❌ KAGGLE_USERNAME secret is empty/missing"; exit 1
-          fi
-          if [ -z "$TOKEN" ]; then
-            echo "❌ KAGGLE_API_TOKEN (or KAGGLE_KEY) secret is empty/missing"; exit 1
-          fi
-          # strip CR/LF/whitespace that often sneak into pasted secrets
+          echo "username=[${KAGGLE_USERNAME}] username_len=${#KAGGLE_USERNAME}"
+          echo "token_len=${#TOKEN} token_prefix=${TOKEN:0:5}"
+          if [ -z "$KAGGLE_USERNAME" ]; then echo "❌ KAGGLE_USERNAME missing"; exit 1; fi
+          if [ -z "$TOKEN" ]; then echo "❌ KAGGLE_API_TOKEN missing"; exit 1; fi
           USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
           TOKEN_CLEAN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
-          echo "username_clean=[${USER_CLEAN}] token_clean_len=${#TOKEN_CLEAN}"
+          # export sanitized values for all later steps
+          echo "KAGGLE_USERNAME=${USER_CLEAN}" >> "$GITHUB_ENV"
+          echo "KAGGLE_API_TOKEN=${TOKEN_CLEAN}" >> "$GITHUB_ENV"
           mkdir -p ~/.kaggle
           python - "$USER_CLEAN" "$TOKEN_CLEAN" <<'PY'
           import json, os, sys
           u, k = sys.argv[1], sys.argv[2]
-          path = os.path.expanduser("~/.kaggle/kaggle.json")
-          with open(path, "w") as f:
+          p = os.path.expanduser("~/.kaggle/kaggle.json")
+          with open(p, "w") as f:
               json.dump({"username": u, "key": k}, f)
-          os.chmod(path, 0o600)
-          print("✅ kaggle.json written; key first/last chars:", k[:2] + "..." + k[-2:])
+          os.chmod(p, 0o600)
+          print("✅ kaggle.json written")
+          print("   token kind:", "NEW(KGAT)" if k.startswith("KGAT") else "legacy")
           PY
 
       - name: Test Kaggle authentication
         run: |
-          echo "🔎 Testing Kaggle API auth (list own datasets)..."
-          if kaggle datasets list -m 2>&1 | tee /tmp/auth.log; then
-            echo "✅ Auth OK"
-          else
-            echo "❌ Auth FAILED. Raw error:"
-            cat /tmp/auth.log
-            echo "---- hint ----"
-            echo "401 => username/key mismatch. Regenerate token on kaggle.com/settings and re-paste."
+          echo "🔎 Testing Kaggle API auth..."
+          set +e
+          kaggle datasets list -m > /tmp/auth.log 2>&1
+          RC=$?
+          set -e
+          cat /tmp/auth.log
+          if [ $RC -ne 0 ]; then
+            echo ""
+            echo "❌ AUTH FAILED (exit $RC)"
+            echo "Possible causes:"
+            echo "  - token value lost/never copied (Access tokens show only ONCE)"
+            echo "  - pasted the token NAME instead of its value"
+            echo "  - username does not match token owner"
+            echo "Fix: Kaggle > Settings > API > Generate New Token, copy the KGAT_... value immediately."
             exit 1
           fi
+          echo "✅ Auth OK"
 
       - name: Write kernel metadata
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
-          python - "$USER_CLEAN" <<'PY'
+          python - "$KAGGLE_USERNAME" <<'PY'
           import json, sys
           user = sys.argv[1]
           meta = {
@@ -108,11 +110,8 @@ jobs:
           PY
 
       - name: Push kernel to Kaggle
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
-          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
-          KERNEL_REF="${USER_CLEAN}/wan21-real-movement"
+          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
           echo "KERNEL_REF=$KERNEL_REF" >> "$GITHUB_ENV"
           echo "📤 Pushing kernel: $KERNEL_REF"
           kaggle kernels push --path kaggle_notebook
@@ -123,12 +122,8 @@ jobs:
           for i in $(seq 1 120); do
             OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
             echo "[$i] $OUT"
-            if echo "$OUT" | grep -qi "complete"; then
-              echo "✅ Kernel complete"; break
-            fi
-            if echo "$OUT" | grep -qiE "error|cancel|fail"; then
-              echo "⚠️ Kernel ended non-success"; break
-            fi
+            if echo "$OUT" | grep -qi "complete"; then echo "✅ Kernel complete"; break; fi
+            if echo "$OUT" | grep -qiE "error|cancel|fail"; then echo "⚠️ Kernel ended non-success"; break; fi
             sleep 45
           done
 
@@ -139,9 +134,14 @@ jobs:
           kaggle kernels output "$KERNEL_REF" --path kaggle_notebook/videos || echo "⚠️ output download failed"
           find kaggle_notebook/videos -name '*.mp4' -exec ls -lh {} \; || true
 
-      - name: Generate 24min Video (real Kaggle clips + montage)
+      - name: Show Kaggle kernel log (debug)
+        if: always()
         run: |
-          python scripts/create_video_v6.py
+          kaggle kernels output "$KERNEL_REF" --path /tmp/klog 2>/dev/null || true
+          find /tmp/klog -name '*.log' -exec sh -c 'echo "===== {} ====="; tail -60 {}' \; || true
+
+      - name: Generate 24min Video (real Kaggle clips + montage)
+        run: python scripts/create_video_v6.py
 
       - name: Upload Artifacts (24min video)
         uses: actions/upload-artifact@v4
