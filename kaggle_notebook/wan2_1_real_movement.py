@@ -58,7 +58,6 @@ def build_pipe():
         p = AutoPipelineForText2Video.from_pretrained(
             "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
             torch_dtype=torch.float16,
-            variant="fp16",
         )
         p.enable_model_cpu_offload()
         try:
