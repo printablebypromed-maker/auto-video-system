@@ -23,6 +23,8 @@ permissions:
 jobs:
   submit:
     runs-on: ubuntu-latest
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,23 +34,21 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install kaggle CLI (>= 1.8.0)
+      - name: Install kaggle CLI and dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "kaggle>=1.8.0"
+          python -m pip install "kaggle>=1.8.0" six --break-system-packages
 
       - name: Verify kaggle CLI version
         run: kaggle --version
 
       - name: Submit to Kaggle
-        env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           kaggle competitions submit \
-            -c "${{ inputs.competition }}" \
-            -f "${{ inputs.file }}" \
-            -m "${{ inputs.message }}"
+            -c "${{ github.event.inputs.competition }}" \
+            -f "${{ github.event.inputs.file }}" \
+            -m "${{ github.event.inputs.message }}"
 
       - name: Show submission status
         run: |
-          kaggle competitions submissions "${{ inputs.competition }}"
+          kaggle competitions submissions "${{ github.event.inputs.competition }}"
