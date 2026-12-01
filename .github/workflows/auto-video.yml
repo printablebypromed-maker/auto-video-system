@@ -1,4 +1,4 @@
-name: Auto Story Video Pro
+name: Auto Story Video Pro V6 - Real Movement
 
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,14 +30,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          pip install -r scripts/requirements.txt
-      - name: Build video
-        env:
-          VARIANTS: '3'
-        run: python scripts/make_story_video.py
+          pip install -q edge-tts pillow requests moviepy==1.0.3
+      - name: Build V6 video (24min real movement)
+        run: python scripts/create_video_v6.py
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: story-video
-          path: output/final.mp4
+          name: story-video-24min-real-movement
+          path: |
+            output/final_24min_real_movement.mp4
+            output/*.mp4
           retention-days: 30
