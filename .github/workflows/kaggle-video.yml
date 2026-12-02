@@ -19,7 +19,6 @@ jobs:
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,13 +40,10 @@ jobs:
       - name: Write kaggle credentials
         run: |
           set -e
-          TOKEN="${KAGGLE_API_TOKEN:-$KAGGLE_KEY}"
           if [ -z "$KAGGLE_USERNAME" ]; then echo "❌ KAGGLE_USERNAME missing"; exit 1; fi
-          if [ -z "$TOKEN" ]; then echo "❌ KAGGLE_API_TOKEN missing"; exit 1; fi
+          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "❌ KAGGLE_API_TOKEN missing"; exit 1; fi
           USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
-          TOKEN_CLEAN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
-          echo "KAGGLE_USERNAME=${USER_CLEAN}" >> "$GITHUB_ENV"
-          echo "KAGGLE_API_TOKEN=${TOKEN_CLEAN}" >> "$GITHUB_ENV"
+          TOKEN_CLEAN=$(printf '%s' "$KAGGLE_API_TOKEN" | tr -d '[:space:]')
           mkdir -p ~/.kaggle
           python3.11 - "$USER_CLEAN" "$TOKEN_CLEAN" <<'PY'
           import json, os, sys
@@ -69,19 +65,17 @@ jobs:
           python3.11 - "$KAGGLE_USERNAME" <<'PY'
           import json, sys
           user = sys.argv[1]
+          # تم تغيير الـ ID والـ Title لتجنب تضارب 409
           meta = {
-              "id": f"{user}/wan21-real-movement",
-              "title": "Wan 2.1 Real Movement Generator",
+              "id": f"{user}/wan-movement-gen-v2",
+              "title": "Wan Movement Generator V2",
               "code_file": "wan2_1_real_movement.py",
               "language": "python",
               "kernel_type": "script",
               "is_private": True,
               "enable_gpu": True,
               "enable_tpu": False,
-              "enable_internet": True,
-              "dataset_sources": [],
-              "competition_sources": [],
-              "kernel_sources": []
+              "enable_internet": True
           }
           with open("kaggle_notebook/kernel-metadata.json", "w") as f:
               json.dump(meta, f, indent=2)
@@ -89,14 +83,13 @@ jobs:
 
       - name: Push kernel to Kaggle
         run: |
-          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
-          echo "📤 Pushing kernel: $KERNEL_REF"
+          echo "📤 Pushing kernel..."
           kaggle kernels push --path kaggle_notebook
 
       - name: Wait for Kaggle kernel to finish
         run: |
           echo "⏳ Polling kernel status..."
-          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
+          KERNEL_REF="${KAGGLE_USERNAME}/wan-movement-gen-v2"
           for i in $(seq 1 120); do
             OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
             if echo "$OUT" | grep -qi "complete"; then echo "✅ Kernel complete"; break; fi
@@ -107,7 +100,7 @@ jobs:
       - name: Download generated videos from Kaggle
         run: |
           mkdir -p kaggle_notebook/videos
-          kaggle kernels output "${KAGGLE_USERNAME}/wan21-real-movement" --path kaggle_notebook/videos
+          kaggle kernels output "${KAGGLE_USERNAME}/wan-movement-gen-v2" --path kaggle_notebook/videos
 
       - name: Generate 24min Video
         run: python3.11 scripts/create_video_v6.py
