@@ -7,7 +7,7 @@ on:
         description: 'Video prompt - REAL Kaggle GPU ONLY'
         required: true
         type: string
-        default: 'الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345'
+        default: 'forest picnic'
   push:
     paths:
       - 'trigger.txt'
