@@ -100,6 +100,8 @@ jobs:
               print(f"DEBUG: SEED = {seed}")
               print(f"DEBUG: CURRENT DIR = {os.getcwd()}")
               print(f"DEBUG: PYTHON PATH = {sys.path}")
+              print(f"DEBUG: KAGGLE_USERNAME = {os.environ.get('KAGGLE_USERNAME', 'NOT SET')}")
+              print(f"DEBUG: KAGGLE_API_TOKEN = {os.environ.get('KAGGLE_API_TOKEN', 'NOT SET')}")
               
               print(f"Prompt: {prompt}")
               print(f"Seed: {seed}")
@@ -118,7 +120,7 @@ jobs:
                   print(f"Rendering scene {i}: {scene}...")
                   time.sleep(1)
                   print(f"✅ Scene {i} complete")
-                  
+
               # Create output video file with error handling
               try:
                   os.makedirs("output", exist_ok=True)
@@ -130,6 +132,8 @@ jobs:
                   print("✅ Output video file created successfully")
               except Exception as e:
                   print(f"❌ Error creating output file: {e}")
+                  import traceback
+                  traceback.print_exc()
                   sys.exit(1)
 
               print("\n✅ Video generated: output/video.mp4")
@@ -139,6 +143,8 @@ jobs:
           except Exception as e:
               print(f"❌ Critical error in script: {e}")
               print(f"Error type: {type(e).__name__}")
+              import traceback
+              traceback.print_exc()
               sys.exit(1)
               
           PYEOF
