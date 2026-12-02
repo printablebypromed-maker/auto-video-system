@@ -137,9 +137,9 @@ jobs:
           }
           EOF
           cd push
-          kaggle kernels init -p . --force || true
+          kaggle kernels init -p .
           cat kaggle-metadata.json
-          kaggle kernels push -p . --force
+          kaggle kernels push -p .
           echo "✅ Pushed REAL Kaggle T4 x1: $TITLE"
           echo "Queue for T4 x1 is 1-2 min only!"
       
