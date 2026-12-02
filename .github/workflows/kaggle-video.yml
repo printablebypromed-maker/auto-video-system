@@ -67,8 +67,8 @@ jobs:
           user = sys.argv[1]
           # تم تغيير الـ ID والـ Title لتجنب تضارب 409
           meta = {
-              "id": f"{user}/wan-movement-gen-v2",
-              "title": "Wan Movement Generator V2",
+              "id": f"{user}/wan21-real-movement",
+              "title": "wan21-real-movement",
               "code_file": "wan2_1_real_movement.py",
               "language": "python",
               "kernel_type": "script",
@@ -84,12 +84,12 @@ jobs:
       - name: Push kernel to Kaggle
         run: |
           echo "📤 Pushing kernel..."
-          kaggle kernels push --path kaggle_notebook
+          kaggle kernels push --path kaggle_notebook --force
 
       - name: Wait for Kaggle kernel to finish
         run: |
           echo "⏳ Polling kernel status..."
-          KERNEL_REF="${KAGGLE_USERNAME}/wan-movement-gen-v2"
+          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
           for i in $(seq 1 120); do
             OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
             if echo "$OUT" | grep -qi "complete"; then echo "✅ Kernel complete"; break; fi
@@ -100,7 +100,7 @@ jobs:
       - name: Download generated videos from Kaggle
         run: |
           mkdir -p kaggle_notebook/videos
-          kaggle kernels output "${KAGGLE_USERNAME}/wan-movement-gen-v2" --path kaggle_notebook/videos
+          kaggle kernels output "${KAGGLE_USERNAME}/wan21-real-movement" --path kaggle_notebook/videos
 
       - name: Generate 24min Video
         run: python3.11 scripts/create_video_v6.py
