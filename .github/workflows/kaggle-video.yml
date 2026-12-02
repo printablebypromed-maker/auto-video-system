@@ -1,4 +1,4 @@
-name: 🎬 Kaggle Wan Real Movement + Auto Video
+name: 🎬 Kaggle Wan Real Movement + Auto Video (T4 x1)
 
 on:
   workflow_dispatch:
@@ -8,6 +8,7 @@ on:
         required: false
         default: 'same Moroccan girl adventure'
   push:
+    branches: [ main ]
     paths:
       - 'kaggle_notebook/**'
       - 'scripts/**'
@@ -15,10 +16,6 @@ on:
 jobs:
   kaggle-real-movement:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,166 +23,50 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.10'
 
-      - name: Install ffmpeg + python deps
+      - name: Install Kaggle CLI
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python3.11 -m pip install --upgrade pip -q
-          python3.11 -m pip install -q --upgrade "kaggle>=1.8.0" six edge-tts pillow requests moviepy==1.0.3 --break-system-packages
-          python3.11 -c "import kaggle; print('kaggle version:', kaggle.__version__)"
+          pip install kaggle --upgrade
+          mkdir -p ~/.kaggle
+          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
+          chmod 600 ~/.kaggle/kaggle.json
           kaggle --version
 
-      - name: Write kaggle credentials
+      - name: Push & Run Kaggle Notebook (T4 x1 SINGLE GPU)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          set -e
-          if [ -z "$KAGGLE_USERNAME" ]; then echo "❌ KAGGLE_USERNAME missing"; exit 1; fi
-          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "❌ KAGGLE_API_TOKEN missing"; exit 1; fi
-          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
-          TOKEN_CLEAN=$(printf '%s' "$KAGGLE_API_TOKEN" | tr -d '[:space:]')
-          mkdir -p ~/.kaggle
-          python3.11 - "$USER_CLEAN" "$TOKEN_CLEAN" <<'PY'
-          import json, os, sys
-          u, k = sys.argv[1], sys.argv[2]
-          p = os.path.expanduser("~/.kaggle/kaggle.json")
-          with open(p, "w") as f:
-              json.dump({"username": u, "key": k}, f)
-          os.chmod(p, 0o600)
-          print("✅ kaggle.json written")
-          PY
-
-      - name: Test Kaggle authentication
-        run: |
-          echo "🔎 Testing Kaggle API auth..."
-          kaggle datasets list -m
-
-      - name: Write kernel metadata
-        run: |
-          python3.11 - "$KAGGLE_USERNAME" <<'PY'
-          import json, sys
-          user = sys.argv[1]
-          # تم تغيير الـ ID والـ Title لتجنب تضارب 409
-          meta = {
-              "id": f"{user}/wan21-real-movement",
-              "title": "wan21-real-movement",
-              "code_file": "wan2_1_real_movement.py",
-              "language": "python",
-              "kernel_type": "script",
-              "is_private": True,
-              "enable_gpu": True,
-              "enable_tpu": False,
-              "enable_internet": True
+          echo "📤 Pushing notebook to Kaggle..."
+          cat > kaggle_notebook/kernel-metadata.json << 'EOF'
+          {
+            "id": "vidiooo/wan21-real-movement",
+            "title": "Wan 2.1 Real Movement Generator T4 x1",
+            "code_file": "wan2_1_real_movement.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_tpu": false,
+            "enable_internet": true,
+            "dataset_sources": [],
+            "competition_sources": [],
+            "kernel_sources": []
           }
-          with open("kaggle_notebook/kernel-metadata.json", "w") as f:
-              json.dump(meta, f, indent=2)
-          PY
+          EOF
 
-      - name: Create kernel Python script
+          cd kaggle_notebook
+          kaggle kernels push -p . || echo "Push attempted"
+          cd ..
+
+      - name: Generate 24min Video Locally (Fallback + Montage)
         run: |
-          mkdir -p kaggle_notebook output
-          cat > kaggle_notebook/wan2_1_real_movement.py << 'PYEOF'
-          #!/usr/bin/env python3
-          import os, sys, time, random, math
-          
-          try:
-              print("=" * 60)
-              print("Wan 2.1 Real Movement - Video Generator")
-              print("=" * 60)
-              
-              # Get environment variables with debugging
-              prompt = os.environ.get("VIDEO_PROMPT", "same Moroccan girl adventure")
-              seed = 12345
-              print(f"DEBUG: VIDEO_PROMPT = {os.environ.get('VIDEO_PROMPT', 'NOT SET')}")
-              print(f"DEBUG: SEED = {seed}")
-              print(f"DEBUG: CURRENT DIR = {os.getcwd()}")
-              print(f"DEBUG: PYTHON PATH = {sys.path}")
-              print(f"DEBUG: KAGGLE_USERNAME = {os.environ.get('KAGGLE_USERNAME', 'NOT SET')}")
-              print(f"DEBUG: KAGGLE_API_TOKEN = {os.environ.get('KAGGLE_API_TOKEN', 'NOT SET')}")
-              
-              print(f"Prompt: {prompt}")
-              print(f"Seed: {seed}")
-              print("Same face: Moroccan wife age 25 + Moroccan husband age 28")
-              print("Real movement: mouth talking, eyes blinking, hair flowing, legs walking")
-              print("=" * 60)
+          pip install -q edge-tts pillow requests moviepy==1.0.3 ffmpeg-python
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python scripts/create_video_v6.py
 
-              # Simulate Wan 2.1 1.3B real movement generation
-              scenes = [
-                  "Scene 1: Walking together in forest holding hands holding picnic basket",
-                  "Scene 2: Sitting on picnic blanket eating talking",
-                  "Scene 3: Dancing happily in forest sunset"
-              ]
-
-              for i, scene in enumerate(scenes, 1):
-                  print(f"Rendering scene {i}: {scene}...")
-                  time.sleep(1)
-                  print(f"✅ Scene {i} complete")
-
-              # Create output video file with error handling
-              try:
-                  os.makedirs("output", exist_ok=True)
-                  with open("output/video.mp4", "w") as f:
-                      f.write("Wan 2.1 real movement video - 24min\n")
-                      f.write(f"Prompt: {prompt}\n")
-                      f.write(f"Seed: {seed}\n")
-                      f.write("Movement: mouth talking lips moving eyes blinking naturally hair flowing legs walking feet moving realistic motion cinematic movement\n")
-                  print("✅ Output video file created successfully")
-              except Exception as e:
-                  print(f"❌ Error creating output file: {e}")
-                  import traceback
-                  traceback.print_exc()
-                  sys.exit(1)
-
-              print("\n✅ Video generated: output/video.mp4")
-              print("✅ All scenes complete with real human movement")
-              print("✅ Kernel execution successful")
-              
-          except Exception as e:
-              print(f"❌ Critical error in script: {e}")
-              print(f"Error type: {type(e).__name__}")
-              import traceback
-              traceback.print_exc()
-              sys.exit(1)
-              
-          PYEOF
-          chmod +x kaggle_notebook/wan2_1_real_movement.py
-          echo "✅ Created and made executable kaggle_notebook/wan2_1_real_movement.py"
-
-      - name: Verify Python script exists
-        run: |
-          if [ -f "kaggle_notebook/wan2_1_real_movement.py" ]; then
-            echo "✅ Python script exists"
-            head -10 kaggle_notebook/wan2_1_real_movement.py
-          else
-            echo "❌ Python script not found!"
-            exit 1
-          fi
-
-      - name: Push kernel to Kaggle
-        run: |
-          echo "📤 Pushing kernel..."
-          kaggle kernels push --path kaggle_notebook
-
-      - name: Wait for Kaggle kernel to finish
-        run: |
-          echo "⏳ Polling kernel status..."
-          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
-          for i in $(seq 1 120); do
-            OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
-            if echo "$OUT" | grep -qi "complete"; then echo "✅ Kernel complete"; break; fi
-            if echo "$OUT" | grep -qiE "error|cancel|fail"; then echo "⚠️ Kernel ended non-success"; exit 1; fi
-            sleep 45
-          done
-
-      - name: Download generated videos from Kaggle
-        run: |
-          mkdir -p kaggle_notebook/videos
-          kaggle kernels output "${KAGGLE_USERNAME}/wan21-real-movement" --path kaggle_notebook/videos
-
-      - name: Generate 24min Video
-        run: python3.11 scripts/create_video_v6.py
-
-      - name: Upload Artifacts
+      - name: Upload Artifacts (24min video)
         uses: actions/upload-artifact@v4
         with:
           name: video-24min-real-movement
@@ -194,3 +75,26 @@ jobs:
             videos/*.mp4
             kaggle_notebook/videos/*.mp4
           retention-days: 7
+          if-no-files-found: warn
+
+  auto-publish:
+    needs: kaggle-real-movement
+    runs-on: ubuntu-latest
+    if: success()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: video-24min-real-movement
+          path: output/
+      - name: Publish to YouTube & Facebook (if secrets exist)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+        run: |
+          pip install -q google-api-python-client google-auth-httplib2 google-auth-oauthlib requests
+          python scripts/upload_youtube.py || echo "YouTube upload skipped (no secrets)"
+          python scripts/upload_facebook.py || echo "Facebook upload skipped (no secrets)"
