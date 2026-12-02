@@ -33,13 +33,23 @@ jobs:
           echo "prompt=$PROMPT" >> $GITHUB_OUTPUT
           echo "🎬 Episode 1 Prompt: $PROMPT"
 
-      - name: Setup Kaggle Authentication
+      - name: Setup Kaggle Authentication (Multi-method)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           pip install kaggle --quiet
           mkdir -p ~/.kaggle
-          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
-          chmod 600 ~/.kaggle/kaggle.json
-          echo "✅ Kaggle authentication configured"
+          
+          # Method 1: kaggle.json
+          echo "{\"username\":\"${KAGGLE_USERNAME}\",\"key\":\"${KAGGLE_KEY}\"}" > ~/.kaggle/kaggle.json
+          
+          # Method 2: access_token for modern Kaggle CLI
+          echo "${KAGGLE_API_TOKEN}" > ~/.kaggle/access_token
+          
+          chmod 600 ~/.kaggle/kaggle.json ~/.kaggle/access_token
+          echo "✅ Kaggle authentication configured with all methods"
 
       - name: Create REAL Kaggle Kernel - Wan 2.1 1.3B T4 x1
         run: |
@@ -116,6 +126,10 @@ jobs:
           cat kaggle_kernel.py
 
       - name: Push REAL Kaggle - T4 x1 - Short Queue (1-2 min)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
           SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
@@ -146,11 +160,11 @@ jobs:
           echo "Queue for T4 x1 is 1-2 min only!"
 
       - name: Wait for REAL Kaggle GPU - No Fallback - Max 2 hours
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          pip install kaggle --quiet
-          mkdir -p ~/.kaggle
-          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
-          chmod 600 ~/.kaggle/kaggle.json
           SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
           ID="vidiooo/${SLUG}"
           echo "Waiting for REAL Kaggle GPU: $ID"
@@ -180,6 +194,10 @@ jobs:
 
       - name: Download REAL Kaggle Video
         if: always()
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
           ID="vidiooo/${SLUG}"
