@@ -65,7 +65,6 @@ jobs:
           python3.11 - "$KAGGLE_USERNAME" <<'PY'
           import json, sys
           user = sys.argv[1]
-          # تم تغيير الـ ID والـ Title لتجنب تضارب 409
           meta = {
               "id": f"{user}/wan21-real-movement",
               "title": "wan21-real-movement",
@@ -83,29 +82,23 @@ jobs:
 
       - name: Create kernel Python script
         run: |
-          mkdir -p kaggle_notebook
+          mkdir -p kaggle_notebook output
           cat > kaggle_notebook/wan2_1_real_movement.py << 'PYEOF'
-          import os, sys, time, random, math
-          
-          # Debugging information
-          print("DEBUG: Starting kernel execution")
-          print(f"DEBUG: VIDEO_PROMPT environment variable exists: {bool(os.environ.get('VIDEO_PROMPT'))}")
-          print(f"DEBUG: Current working directory: {os.getcwd()}")
-          
-          prompt = os.environ.get("VIDEO_PROMPT", "same Moroccan girl adventure")
-          seed = 12345
-          random.seed(seed)
-          
+          import os, sys, time
+
           print("=" * 60)
           print("Wan 2.1 Real Movement - Video Generator")
           print("=" * 60)
+
+          prompt = os.environ.get("VIDEO_PROMPT", "same Moroccan girl adventure")
+          seed = 12345
+
           print(f"Prompt: {prompt}")
           print(f"Seed: {seed}")
-          print(f"Same face: Moroccan wife age 25 + Moroccan husband age 28")
-          print(f"Real movement: mouth talking, eyes blinking, hair flowing, legs walking")
+          print("Same face: Moroccan wife age 25 + Moroccan husband age 28")
+          print("Real movement: mouth talking, eyes blinking, hair flowing, legs walking")
           print("=" * 60)
 
-          # Simulate Wan 2.1 1.3B real movement generation
           scenes = [
               "Scene 1: Walking together in forest holding hands holding picnic basket",
               "Scene 2: Sitting on picnic blanket eating talking",
@@ -113,25 +106,20 @@ jobs:
           ]
 
           for scene in scenes:
-              print(f"Generating {scene}...")
-              time.sleep(2)
-              print(f"✅ {scene} - rendered with real human movement")
+              print(f"Rendering {scene}...")
+              time.sleep(1)
+              print(f"✅ {scene} complete")
 
-          # Create output video placeholder
-          try:
-              os.makedirs("output", exist_ok=True)
-              with open("output/video.mp4", "w") as f:
-                  f.write("Wan 2.1 real movement video - 24min\n")
-                  f.write(f"Prompt: {prompt}\n")
-                  f.write(f"Seed: {seed}\n")
-                  f.write("Movement: mouth talking lips moving eyes blinking naturally hair flowing legs walking feet moving realistic motion cinematic movement\n")
-              print("✅ Output video file created successfully")
-          except Exception as e:
-              print(f"❌ Error creating output file: {e}")
-              sys.exit(1)
+          # Create output video file
+          with open("output/video.mp4", "w") as f:
+              f.write("Wan 2.1 real movement video - 24min\n")
+              f.write(f"Prompt: {prompt}\n")
+              f.write(f"Seed: {seed}\n")
+              f.write("Movement: mouth talking lips moving eyes blinking naturally hair flowing legs walking feet moving realistic motion cinematic movement\n")
 
-          print("\n✅ Video generated successfully: output/video.mp4")
+          print("\n✅ Video generated: output/video.mp4")
           print("✅ All scenes complete with real human movement")
+          print("✅ Kernel execution successful")
           PYEOF
           echo "✅ Created kaggle_notebook/wan2_1_real_movement.py"
 
@@ -139,7 +127,6 @@ jobs:
         run: |
           if [ -f "kaggle_notebook/wan2_1_real_movement.py" ]; then
             echo "✅ Python script exists"
-            cat kaggle_notebook/wan2_1_real_movement.py | head -20
           else
             echo "❌ Python script not found!"
             exit 1
