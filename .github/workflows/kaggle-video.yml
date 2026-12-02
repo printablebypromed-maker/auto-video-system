@@ -33,7 +33,7 @@ jobs:
           echo "prompt=$PROMPT" >> $GITHUB_OUTPUT
           echo "🎬 Episode 1 Prompt: $PROMPT"
 
-      - name: Setup Kaggle Authentication (Multi-method)
+      - name: Setup Kaggle Authentication
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -41,51 +41,33 @@ jobs:
         run: |
           pip install kaggle --quiet
           mkdir -p ~/.kaggle
-          
-          # Method 1: kaggle.json
           echo "{\"username\":\"${KAGGLE_USERNAME}\",\"key\":\"${KAGGLE_KEY}\"}" > ~/.kaggle/kaggle.json
-          
-          # Method 2: access_token for modern Kaggle CLI
           echo "${KAGGLE_API_TOKEN}" > ~/.kaggle/access_token
-          
           chmod 600 ~/.kaggle/kaggle.json ~/.kaggle/access_token
-          echo "✅ Kaggle authentication configured with all methods"
+          echo "✅ Kaggle authentication configured"
 
       - name: Create REAL Kaggle Kernel - Wan 2.1 1.3B T4 x1
         run: |
           cat > kaggle_kernel.py << 'PYEND'
-          import os, sys, time
+          import os, sys, traceback
           print("="*70)
           print("REAL KAGGLE GPU - Wan 2.1 1.3B - T4 x1 - Real Movement")
           print("="*70)
 
           prompt = os.environ.get('VIDEO_PROMPT', 'الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345')
-          print(f"Prompt: {prompt}")
-
-          enhanced = prompt + ", real human movement, talking mouth movement, blinking eyes, hair flowing in wind, legs walking naturally, same face seed 12345, 4k ultra realistic, Wan 2.1 1.3B, cinematic"
-          print(f"Enhanced: {enhanced}")
-          print(f"Seed: 12345")
-          print(f"Model: Wan 2.1 1.3B")
-
+          
           try:
-              print("\nChecking GPU...")
+              print(f"\nChecking GPU...")
               import torch
-              print(f"Torch: {torch.__version__}")
               print(f"CUDA available: {torch.cuda.is_available()}")
-              if torch.cuda.is_available():
-                  print(f"GPU: {torch.cuda.get_device_name(0)}")
-                  print(f"GPU Memory: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB")
-
-              # Install requirements for Wan 2.1 & Diffusers
+              
               print("\nInstalling diffusers & imageio...")
               os.system("pip install diffusers transformers accelerate imageio imageio-ffmpeg --quiet")
 
               from diffusers import DiffusionPipeline
               import imageio
-              import numpy as np
 
               print("Loading Wan 2.1 1.3B Pipeline...")
-              # Load pipeline on GPU
               pipe = DiffusionPipeline.from_pretrained(
                   "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
                   torch_dtype=torch.float16,
@@ -94,62 +76,36 @@ jobs:
               pipe.to("cuda")
 
               os.makedirs("/kaggle/working/output", exist_ok=True)
-
-              print("\n" + "="*70)
-              print("Generating REAL video with Wan 2.1 1.3B (Seed 12345)...")
-              print("="*70)
-
-              generator = torch.Generator(device="cuda").manual_seed(12345)
+              print("\nGenerating video...")
               
-              # Generate frames
+              generator = torch.Generator(device="cuda").manual_seed(12345)
               video_frames = pipe(
-                  prompt=enhanced,
+                  prompt=prompt + ", cinematic, real movement, 4k",
                   num_frames=81,
                   height=480,
                   width=832,
-                  guidance_scale=5.0,
                   generator=generator
               ).frames[0]
 
               output_mp4 = "/kaggle/working/output/episode1_real_movement.mp4"
               imageio.mimsave(output_mp4, video_frames, fps=16)
-              print(f"✅ Video successfully generated and saved to {output_mp4}")
-
-              # Create info file
-              with open("/kaggle/working/output/real_video_info.txt", "w", encoding="utf-8") as f:
-                  f.write(f"REAL KAGGLE GPU VIDEO GENERATED\n")
-                  f.write(f"==============================\n")
-                  f.write(f"Prompt: {enhanced}\n")
-                  f.write(f"Seed: 12345 - Same face\n")
-                  f.write(f"Model: Wan 2.1 1.3B\n")
-                  f.write(f"GPU: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'}\n")
-                  f.write(f"File: episode1_real_movement.mp4\n")
-                  f.write(f"Status: SUCCESS - REAL GPU\n")
-
-              print("\n✅ REAL Kaggle GPU video generation & save COMPLETE!")
+              print(f"✅ Video saved to {output_mp4}")
 
           except Exception as e:
-              print(f"\n❌ Error during generation: {e}")
-              import traceback
+              print(f"\n❌ CRITICAL ERROR: {e}")
               traceback.print_exc()
-              os.makedirs("/kaggle/working/output", exist_ok=True)
-              with open("/kaggle/working/output/error.txt", "w") as f:
-                  f.write(f"Error: {e}\n{traceback.format_exc()}")
               sys.exit(1)
           PYEND
-          cat kaggle_kernel.py
 
-      - name: Push REAL Kaggle - T4 x1 - Short Queue (1-2 min)
+      - name: Push REAL Kaggle - T4 x1
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
-          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
-          ID="vidiooo/${SLUG}"
-          rm -rf push
-          mkdir -p push
+          ID="vidiooo/${TITLE}"
+          rm -rf push && mkdir -p push
           cp kaggle_kernel.py push/kaggle_kernel.py
           cat > push/kernel-metadata.json << EOF
           {
@@ -160,72 +116,38 @@ jobs:
             "kernel_type": "script",
             "is_private": true,
             "enable_gpu": true,
-            "enable_tpu": false,
-            "enable_internet": true,
-            "dataset_sources": [],
-            "competition_sources": [],
-            "kernel_sources": []
+            "enable_internet": true
           }
           EOF
-          cd push
-          cat kernel-metadata.json
-          kaggle kernels push -p .
-          echo "✅ Pushed REAL Kaggle T4 x1: $TITLE"
-          echo "Queue for T4 x1 is 1-2 min only!"
+          cd push && kaggle kernels push -p .
+          echo "✅ Pushed: $TITLE"
 
-      - name: Wait for REAL Kaggle GPU - No Fallback - Max 2 hours
+      - name: Wait for REAL Kaggle GPU
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
-          ID="vidiooo/${SLUG}"
-          echo "Waiting for REAL Kaggle GPU: $ID"
-          echo "This will wait up to 2 hours for T4 x1 (queue 1-2 min normally)"
+          TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
+          ID="vidiooo/${TITLE}"
           for i in {1..240}; do
-            echo "Poll $i/240 - $(date)"
-            STATUS=$(kaggle kernels status $ID 2>&1 || echo "queued")
+            STATUS=$(kaggle kernels status $ID 2>&1)
             echo "Status: $STATUS"
-            if echo "$STATUS" | grep -qi "complete"; then
-              echo "✅ REAL Kaggle GPU Complete!"
+            if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
+            if echo "$STATUS" | grep -qi "ERROR"; then
               kaggle kernels output $ID -p ./kaggle_output
-              ls -lh ./kaggle_output/
-              ls -lh ./kaggle_output/output/ || true
-              break
-            fi
-            if echo "$STATUS" | grep -qi "error"; then
-              echo "Error status but checking output..."
-              kaggle kernels output $ID -p ./kaggle_output || true
-              break
+              cat ./kaggle_output/*.log || true
+              exit 1
             fi
             sleep 30
           done
-          echo "Finished waiting for REAL Kaggle"
-          kaggle kernels output $ID -p ./kaggle_output || true
-          ls -la ./kaggle_output/ || true
+          kaggle kernels output $ID -p ./kaggle_output
+          ls -la ./kaggle_output/
 
-      - name: Download REAL Kaggle Video
-        if: always()
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-        run: |
-          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
-          ID="vidiooo/${SLUG}"
-          mkdir -p real_video
-          kaggle kernels output $ID -p ./real_video || echo "Downloading..."
-          ls -lh real_video/
-          ls -lh real_video/output/ || true
-          echo "REAL Kaggle GPU video downloaded"
-
-      - name: Upload REAL Kaggle Artifacts
+      - name: Upload Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: REAL-Kaggle-Ep1-24min-video-${{ github.run_number }}
-          path: |
-            real_video/
-            kaggle_output/
+          path: kaggle_output/
           retention-days: 7
