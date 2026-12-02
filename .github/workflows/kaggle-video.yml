@@ -84,7 +84,7 @@ jobs:
       - name: Push kernel to Kaggle
         run: |
           echo "📤 Pushing kernel..."
-          kaggle kernels push --path kaggle_notebook --force
+          kaggle kernels push --path kaggle_notebook
 
       - name: Wait for Kaggle kernel to finish
         run: |
