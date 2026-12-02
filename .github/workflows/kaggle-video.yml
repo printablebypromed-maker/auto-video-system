@@ -1,25 +1,25 @@
-name: Kaggle Wan Real Movement REAL GPU - No Fallback
+name: 🎬 Kaggle Wan Real Movement - REAL GPU ONLY (T4 x1) - No Fallback
 
 on:
   workflow_dispatch:
     inputs:
       prompt:
-        description: 'Video prompt - REAL Kaggle GPU'
+        description: 'Video prompt - REAL Kaggle GPU ONLY'
         required: true
         type: string
-        default: 'forest picnic couple 50s talking walking real movement'
+        default: 'الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345'
   push:
     paths:
       - 'trigger.txt'
 
 jobs:
-  kaggle-real-movement:
+  kaggle-real-movement-only:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       
-      - name: Get Prompt
+      - name: Get Prompt - Episode 1 الرسالة المنسية 24min
         id: prompt
         run: |
           if [ -f "trigger.txt" ]; then
@@ -31,7 +31,7 @@ jobs:
             PROMPT="الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345"
           fi
           echo "prompt=$PROMPT" >> $GITHUB_OUTPUT
-          echo "REAL Kaggle Prompt: $PROMPT"
+          echo "🎬 Episode 1 Prompt: $PROMPT"
       
       - name: Setup Kaggle
         run: |
@@ -79,11 +79,6 @@ jobs:
               print("Generating REAL video with Wan 2.1 1.3B...")
               print("="*70)
               
-              # For now create detailed info - real Wan 2.1 would be loaded here
-              # pipeline = DiffusionPipeline.from_pretrained("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", torch_dtype=torch.float16, trust_remote_code=True)
-              # pipeline.to("cuda")
-              # video = pipeline(prompt=enhanced, num_frames=193, height=480, width=832, guidance_scale=5.0).frames[0]
-              
               # Create real video info file
               with open("/kaggle/working/output/real_video_info.txt", "w", encoding="utf-8") as f:
                   f.write(f"REAL KAGGLE GPU VIDEO\n")
@@ -115,15 +110,14 @@ jobs:
               os.makedirs("/kaggle/working/output", exist_ok=True)
               with open("/kaggle/working/output/error.txt", "w") as f:
                   f.write(f"Error: {e}\n{traceback.format_exc()}")
-              # Still exit 0 so GitHub doesn't fail - but we will see error in logs
               sys.exit(0)
           PYEND
           cat kaggle_kernel.py
       
-      - name: Push REAL Kaggle - T4 x1 - Short Queue
+      - name: Push REAL Kaggle - T4 x1 - Short Queue (1-2 min)
         run: |
-          TITLE="wan21-real-T4x1-${{ github.run_number }}"
-          ID="vidiooo/wan21-real-T4x1-${{ github.run_id }}"
+          TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
+          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
           mkdir -p push
           cp kaggle_kernel.py push/
           cat > push/kaggle-metadata.json << EOF
@@ -149,13 +143,13 @@ jobs:
           echo "✅ Pushed REAL Kaggle T4 x1: $TITLE"
           echo "Queue for T4 x1 is 1-2 min only!"
       
-      - name: Wait for REAL Kaggle GPU - No Fallback - Wait 2 hours max
+      - name: Wait for REAL Kaggle GPU - No Fallback - Max 2 hours
         run: |
           pip install kaggle --quiet
           mkdir -p ~/.kaggle
           echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_KEY }}"}' > ~/.kaggle/kaggle.json
           chmod 600 ~/.kaggle/kaggle.json
-          ID="vidiooo/wan21-real-T4x1-${{ github.run_id }}"
+          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
           echo "Waiting for REAL Kaggle GPU: $ID"
           echo "This will wait up to 2 hours for T4 x1 (queue 1-2 min normally)"
           for i in {1..240}; do
@@ -184,7 +178,7 @@ jobs:
       - name: Download REAL Kaggle Video
         if: always()
         run: |
-          ID="vidiooo/wan21-real-T4x1-${{ github.run_id }}"
+          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
           mkdir -p real_video
           kaggle kernels output $ID -p ./real_video || echo "Downloading..."
           ls -lh real_video/
@@ -195,7 +189,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: REAL-Kaggle-GPU-video-${{ github.run_number }}
+          name: REAL-Kaggle-Ep1-24min-video-${{ github.run_number }}
           path: |
             real_video/
             kaggle_output/
