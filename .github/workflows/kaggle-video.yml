@@ -177,13 +177,14 @@ jobs:
               echo "✅ REAL Kaggle GPU Complete!"
               kaggle kernels output $ID -p ./kaggle_output
               ls -lh ./kaggle_output/
-              cat ./kaggle_output/*.txt
+              ls -lh ./kaggle_output/output/ || true
+              cat ./kaggle_output/output/*.txt || true
               break
             fi
             if echo "$STATUS" | grep -qi "error"; then
               echo "Error status but checking output..."
               kaggle kernels output $ID -p ./kaggle_output || true
-              cat ./kaggle_output/*.txt 2>/dev/null || true
+              cat ./kaggle_output/output/*.txt 2>/dev/null || true
               break
             fi
             sleep 30
@@ -204,7 +205,8 @@ jobs:
           mkdir -p real_video
           kaggle kernels output $ID -p ./real_video || echo "Downloading..."
           ls -lh real_video/
-          cat real_video/*.txt 2>/dev/null || true
+          ls -lh real_video/output/ || true
+          cat real_video/output/*.txt 2>/dev/null || true
           echo "REAL Kaggle GPU video downloaded"
 
       - name: Upload REAL Kaggle Artifacts
