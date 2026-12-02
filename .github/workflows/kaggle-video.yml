@@ -120,7 +120,7 @@ jobs:
           ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
           rm -rf push
           mkdir -p push
-          cp kaggle_kernel.py push/kaggle_kernel.py
+          cp kaggle_kernel.py push/
           cat > push/kernel-metadata.json << EOF
           {
             "id": "$ID",
