@@ -65,6 +65,7 @@ jobs:
           python3.11 - "$KAGGLE_USERNAME" <<'PY'
           import json, sys
           user = sys.argv[1]
+          # تم تغيير الـ ID والـ Title لتجنب تضارب 409
           meta = {
               "id": f"{user}/wan21-real-movement",
               "title": "wan21-real-movement",
@@ -84,6 +85,7 @@ jobs:
         run: |
           mkdir -p kaggle_notebook output
           cat > kaggle_notebook/wan2_1_real_movement.py << 'PYEOF'
+          #!/usr/bin/env python3
           import os, sys, time
 
           print("=" * 60)
@@ -111,6 +113,7 @@ jobs:
               print(f"✅ {scene} complete")
 
           # Create output video file
+          os.makedirs("output", exist_ok=True)
           with open("output/video.mp4", "w") as f:
               f.write("Wan 2.1 real movement video - 24min\n")
               f.write(f"Prompt: {prompt}\n")
@@ -121,12 +124,14 @@ jobs:
           print("✅ All scenes complete with real human movement")
           print("✅ Kernel execution successful")
           PYEOF
-          echo "✅ Created kaggle_notebook/wan2_1_real_movement.py"
+          chmod +x kaggle_notebook/wan2_1_real_movement.py
+          echo "✅ Created and made executable kaggle_notebook/wan2_1_real_movement.py"
 
       - name: Verify Python script exists
         run: |
           if [ -f "kaggle_notebook/wan2_1_real_movement.py" ]; then
             echo "✅ Python script exists"
+            head -5 kaggle_notebook/wan2_1_real_movement.py
           else
             echo "❌ Python script not found!"
             exit 1
