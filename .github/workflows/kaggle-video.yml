@@ -50,40 +50,45 @@ jobs:
         run: |
           cat > kaggle_kernel.py << 'PYEND'
           import os, sys, traceback
+          import torch
           print("="*70)
-          print("REAL KAGGLE GPU - Wan 2.1 1.3B - T4 x1 - Real Movement")
+          print("REAL KAGGLE GPU - Wan 2.1 1.3B - T4 x1 - Memory Optimized")
           print("="*70)
 
           prompt = os.environ.get('VIDEO_PROMPT', 'الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345')
           
           try:
-              print(f"\nChecking GPU...")
-              import torch
-              print(f"CUDA available: {torch.cuda.is_available()}")
+              # Enable memory optimizations
+              os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
               
-              print("\nInstalling diffusers & imageio...")
+              print("\nInstalling diffusers...")
               os.system("pip install diffusers transformers accelerate imageio imageio-ffmpeg --quiet")
 
               from diffusers import DiffusionPipeline
               import imageio
 
-              print("Loading Wan 2.1 1.3B Pipeline...")
+              print("Loading Wan 2.1 1.3B Pipeline with CPU Offload...")
               pipe = DiffusionPipeline.from_pretrained(
                   "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
                   torch_dtype=torch.float16,
                   trust_remote_code=True
               )
-              pipe.to("cuda")
+              
+              # Critical Memory Optimization
+              pipe.enable_model_cpu_offload()
 
               os.makedirs("/kaggle/working/output", exist_ok=True)
-              print("\nGenerating video...")
               
+              print("\nGenerating video...")
               generator = torch.Generator(device="cuda").manual_seed(12345)
+              
+              # Generate fewer frames if OOM persists (e.g. 48 instead of 81)
               video_frames = pipe(
-                  prompt=prompt + ", cinematic, real movement, 4k",
-                  num_frames=81,
-                  height=480,
-                  width=832,
+                  prompt=prompt + ", real human movement, cinematic, 4k",
+                  num_frames=48, 
+                  height=320,
+                  width=576,
+                  guidance_scale=5.0,
                   generator=generator
               ).frames[0]
 
@@ -96,6 +101,7 @@ jobs:
               traceback.print_exc()
               sys.exit(1)
           PYEND
+          cat kaggle_kernel.py
 
       - name: Push REAL Kaggle - T4 x1
         env:
@@ -136,13 +142,11 @@ jobs:
             if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
             if echo "$STATUS" | grep -qi "ERROR"; then
               kaggle kernels output $ID -p ./kaggle_output
-              cat ./kaggle_output/*.log || true
               exit 1
             fi
             sleep 30
           done
           kaggle kernels output $ID -p ./kaggle_output
-          ls -la ./kaggle_output/
 
       - name: Upload Artifacts
         if: always()
