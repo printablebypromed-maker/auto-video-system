@@ -33,12 +33,13 @@ jobs:
           echo "prompt=$PROMPT" >> $GITHUB_OUTPUT
           echo "🎬 Episode 1 Prompt: $PROMPT"
 
-      - name: Setup Kaggle
+      - name: Setup Kaggle Authentication
         run: |
           pip install kaggle --quiet
           mkdir -p ~/.kaggle
-          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_KEY }}"}' > ~/.kaggle/kaggle.json
+          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
           chmod 600 ~/.kaggle/kaggle.json
+          echo "✅ Kaggle authentication configured"
 
       - name: Create REAL Kaggle Kernel - Wan 2.1 1.3B T4 x1
         run: |
@@ -117,10 +118,11 @@ jobs:
       - name: Push REAL Kaggle - T4 x1 - Short Queue (1-2 min)
         run: |
           TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
-          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
+          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
+          ID="vidiooo/${SLUG}"
           rm -rf push
           mkdir -p push
-          cp kaggle_kernel.py push/
+          cp kaggle_kernel.py push/kaggle_kernel.py
           cat > push/kernel-metadata.json << EOF
           {
             "id": "$ID",
@@ -147,9 +149,10 @@ jobs:
         run: |
           pip install kaggle --quiet
           mkdir -p ~/.kaggle
-          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_KEY }}"}' > ~/.kaggle/kaggle.json
+          echo '{"username":"${{ secrets.KAGGLE_USERNAME }}","key":"${{ secrets.KAGGLE_API_TOKEN }}"}' > ~/.kaggle/kaggle.json
           chmod 600 ~/.kaggle/kaggle.json
-          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
+          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
+          ID="vidiooo/${SLUG}"
           echo "Waiting for REAL Kaggle GPU: $ID"
           echo "This will wait up to 2 hours for T4 x1 (queue 1-2 min normally)"
           for i in {1..240}; do
@@ -178,7 +181,8 @@ jobs:
       - name: Download REAL Kaggle Video
         if: always()
         run: |
-          ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
+          SLUG="wan21-ep1-real-t4x1-${{ github.run_number }}"
+          ID="vidiooo/${SLUG}"
           mkdir -p real_video
           kaggle kernels output $ID -p ./real_video || echo "Downloading..."
           ls -lh real_video/
