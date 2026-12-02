@@ -120,8 +120,8 @@ jobs:
           ID="vidiooo/wan21-ep1-real-T4x1-${{ github.run_id }}"
           rm -rf push
           mkdir -p push
-          cp kaggle_kernel.py push/
-          cat > push/kaggle-metadata.json << EOF
+          cp kaggle_kernel.py push/kaggle_kernel.py
+          cat > push/kernel-metadata.json << EOF
           {
             "id": "$ID",
             "title": "$TITLE",
@@ -138,7 +138,7 @@ jobs:
           }
           EOF
           cd push
-          cat kaggle-metadata.json
+          cat kernel-metadata.json
           kaggle kernels push -p .
           echo "✅ Pushed REAL Kaggle T4 x1: $TITLE"
           echo "Queue for T4 x1 is 1-2 min only!"
