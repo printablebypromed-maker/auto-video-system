@@ -1,3 +1,29 @@
+name: 🎬 Kaggle Wan Real Movement + Auto Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Custom story prompt (optional)'
+        required: false
+        default: 'same Moroccan girl adventure'
+  push:
+    paths:
+      - 'kaggle_notebook/**'
+      - 'scripts/**'
+
+jobs:
+  kaggle-real-movement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -11,3 +37,87 @@
           python3.11 -m pip install -q --upgrade "kaggle>=1.8.0" six edge-tts pillow requests moviepy==1.0.3 --break-system-packages
           python3.11 -c "import kaggle; print('kaggle version:', kaggle.__version__)"
           kaggle --version
+
+      - name: Write kaggle credentials
+        run: |
+          set -e
+          TOKEN="${KAGGLE_API_TOKEN:-$KAGGLE_KEY}"
+          if [ -z "$KAGGLE_USERNAME" ]; then echo "❌ KAGGLE_USERNAME missing"; exit 1; fi
+          if [ -z "$TOKEN" ]; then echo "❌ KAGGLE_API_TOKEN missing"; exit 1; fi
+          USER_CLEAN=$(printf '%s' "$KAGGLE_USERNAME" | tr -d '[:space:]')
+          TOKEN_CLEAN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+          echo "KAGGLE_USERNAME=${USER_CLEAN}" >> "$GITHUB_ENV"
+          echo "KAGGLE_API_TOKEN=${TOKEN_CLEAN}" >> "$GITHUB_ENV"
+          mkdir -p ~/.kaggle
+          python3.11 - "$USER_CLEAN" "$TOKEN_CLEAN" <<'PY'
+          import json, os, sys
+          u, k = sys.argv[1], sys.argv[2]
+          p = os.path.expanduser("~/.kaggle/kaggle.json")
+          with open(p, "w") as f:
+              json.dump({"username": u, "key": k}, f)
+          os.chmod(p, 0o600)
+          print("✅ kaggle.json written")
+          PY
+
+      - name: Test Kaggle authentication
+        run: |
+          echo "🔎 Testing Kaggle API auth..."
+          kaggle datasets list -m
+
+      - name: Write kernel metadata
+        run: |
+          python3.11 - "$KAGGLE_USERNAME" <<'PY'
+          import json, sys
+          user = sys.argv[1]
+          meta = {
+              "id": f"{user}/wan21-real-movement",
+              "title": "Wan 2.1 Real Movement Generator",
+              "code_file": "wan2_1_real_movement.py",
+              "language": "python",
+              "kernel_type": "script",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_tpu": False,
+              "enable_internet": True,
+              "dataset_sources": [],
+              "competition_sources": [],
+              "kernel_sources": []
+          }
+          with open("kaggle_notebook/kernel-metadata.json", "w") as f:
+              json.dump(meta, f, indent=2)
+          PY
+
+      - name: Push kernel to Kaggle
+        run: |
+          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
+          echo "📤 Pushing kernel: $KERNEL_REF"
+          kaggle kernels push --path kaggle_notebook
+
+      - name: Wait for Kaggle kernel to finish
+        run: |
+          echo "⏳ Polling kernel status..."
+          KERNEL_REF="${KAGGLE_USERNAME}/wan21-real-movement"
+          for i in $(seq 1 120); do
+            OUT=$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)
+            if echo "$OUT" | grep -qi "complete"; then echo "✅ Kernel complete"; break; fi
+            if echo "$OUT" | grep -qiE "error|cancel|fail"; then echo "⚠️ Kernel ended non-success"; exit 1; fi
+            sleep 45
+          done
+
+      - name: Download generated videos from Kaggle
+        run: |
+          mkdir -p kaggle_notebook/videos
+          kaggle kernels output "${KAGGLE_USERNAME}/wan21-real-movement" --path kaggle_notebook/videos
+
+      - name: Generate 24min Video
+        run: python3.11 scripts/create_video_v6.py
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-24min-real-movement
+          path: |
+            output/*.mp4
+            videos/*.mp4
+            kaggle_notebook/videos/*.mp4
+          retention-days: 7
