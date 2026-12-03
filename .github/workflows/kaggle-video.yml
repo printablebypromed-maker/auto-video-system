@@ -1,4 +1,4 @@
-name: 🎬 Kaggle Wan - Part 1: Full Production (Video + Voice + Music)
+name: 🎬 Kaggle Wan Real Movement - REAL GPU ONLY (T4 x1) - No Fallback
 
 on:
   workflow_dispatch:
@@ -100,7 +100,6 @@ jobs:
         run: |
           TITLE="wan21-ep1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
-          # Wait longer
           for i in {1..600}; do
             STATUS=$(kaggle kernels status $ID 2>&1)
             echo "Status: $STATUS"
