@@ -10,6 +10,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read Prompt from file
+        id: get_prompt
+        run: |
+          if [ -f "prompt.txt" ]; then
+            PROMPT=$(cat prompt.txt)
+          else
+            PROMPT="الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345"
+          fi
+          echo "PROMPT=$PROMPT" >> $GITHUB_ENV
+          echo "🎬 Loaded Prompt: $PROMPT"
+
       - name: Setup Kaggle Auth
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -84,6 +95,10 @@ jobs:
           PYEND
 
       - name: Push to Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           TITLE="wan21-ep1-real-T4x1"
           ID="vidiooo/${TITLE}"
