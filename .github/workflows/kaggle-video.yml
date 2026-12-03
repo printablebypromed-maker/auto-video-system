@@ -105,7 +105,9 @@ jobs:
             echo "Status: $STATUS"
             if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
             if echo "$STATUS" | grep -qi "ERROR"; then
+              echo "❌ Kernel execution failed. Fetching logs..."
               kaggle kernels output $ID -p ./output
+              cat ./output/*.log || true
               exit 1
             fi
             sleep 60
