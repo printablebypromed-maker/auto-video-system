@@ -1,43 +1,10 @@
-name: Auto Story Video Pro V6 - Real Movement
-
+name: DELETED - Auto Story Video Pro V6
 on:
-  workflow_dispatch:
-    inputs:
-      variants:
-        description: "عدد نسخ الصورة لكل مشهد"
-        required: false
-        default: "3"
   push:
-    paths:
-      - 'story.txt'
-      - 'scripts/**'
-  schedule:
-    - cron: '0 8 * * *'
-
-permissions:
-  contents: write
-
+    branches:
+      - 'non-existent-branch'
 jobs:
-  build:
+  delete:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install FFmpeg & deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install -q edge-tts pillow requests moviepy==1.0.3
-      - name: Build V6 video (24min real movement)
-        run: python scripts/create_video_v6.py
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: story-video-24min-real-movement
-          path: |
-            output/final_24min_real_movement.mp4
-            output/*.mp4
-          retention-days: 30
+      - run: echo "This workflow is deprecated and replaced by the Kaggle production version."
