@@ -1,39 +1,19 @@
-name: 🎬 Kaggle Wan Real Movement - REAL GPU ONLY (T4 x1) - No Fallback
+name: 🎬 Kaggle Wan - Part 1: The First Collision (24min)
 
 on:
   workflow_dispatch:
-    inputs:
-      prompt:
-        description: 'Video prompt - REAL Kaggle GPU ONLY'
-        required: true
-        type: string
-        default: 'forest picnic'
   push:
     paths:
       - 'trigger.txt'
 
 jobs:
-  kaggle-real-movement-only:
+  production-part1:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
-      - name: Get Prompt - Episode 1 الرسالة المنسية 24min
-        id: prompt
-        run: |
-          if [ -f "trigger.txt" ]; then
-            PROMPT=$(cat trigger.txt)
-          else
-            PROMPT="${{ github.event.inputs.prompt }}"
-          fi
-          if [ -z "$PROMPT" ]; then
-            PROMPT="الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345"
-          fi
-          echo "prompt=$PROMPT" >> $GITHUB_OUTPUT
-          echo "🎬 Episode 1 Prompt: $PROMPT"
-
-      - name: Setup Kaggle Authentication
+      - name: Setup Kaggle Auth
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -44,72 +24,49 @@ jobs:
           echo "{\"username\":\"${KAGGLE_USERNAME}\",\"key\":\"${KAGGLE_KEY}\"}" > ~/.kaggle/kaggle.json
           echo "${KAGGLE_API_TOKEN}" > ~/.kaggle/access_token
           chmod 600 ~/.kaggle/kaggle.json ~/.kaggle/access_token
-          echo "✅ Kaggle authentication configured"
 
-      - name: Create REAL Kaggle Kernel - Wan 2.1 1.3B T4 x1
+      - name: Create Production Kernel
         run: |
           cat > kaggle_kernel.py << 'PYEND'
-          import os, sys, traceback
-          import torch
-          print("="*70)
-          print("REAL KAGGLE GPU - Wan 2.1 1.3B - T4 x1 - Memory Optimized")
-          print("="*70)
+          import os, torch, imageio
+          from diffusers import DiffusionPipeline
 
-          prompt = os.environ.get('VIDEO_PROMPT', 'الحلقة 1 الرسالة المنسية - زوج مغربي 50 سنة نزهة غابة حركة حقيقية فم عيون شعر رجلين seed 12345')
+          # Settings
+          SEED = 12345
+          SCENES = [
+              "same beautiful Moroccan girl age 20 long black wavy hair brown eyes beautiful consistent face wearing casual college clothes SAME FACE, running fast through the sunlit university entrance holding books, full body, legs walking feet moving fast, mouth talking lips moving, eyes blinking naturally, hair flowing in wind, arms swinging, realistic human movement, cinematic, 4k, professional movie",
+              "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, collision inside library, books falling on floor in slow motion, guy bending down helping girl pick up books, eyes looking at each other, mouth talking lips moving, eyes blinking naturally, realistic motion, cinematic movement, 4k, professional movie",
+              "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, standing together near a stuck printer in the library, both laughing happily and talking, medium shot, mouth talking lips moving, eyes blinking naturally, hair moving, hands moving naturally, realistic motion, cinematic movement, 4k, professional movie"
+          ]
+
+          os.makedirs("/kaggle/working/output", exist_ok=True)
           
-          try:
-              # Enable memory optimizations
-              os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-              
-              print("\nInstalling diffusers...")
-              os.system("pip install diffusers transformers accelerate imageio imageio-ffmpeg --quiet")
+          print("Loading Model Wan 2.1 1.3B...")
+          pipe = DiffusionPipeline.from_pretrained("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", torch_dtype=torch.float16, trust_remote_code=True)
+          pipe.enable_model_cpu_offload()
 
-              from diffusers import DiffusionPipeline
-              import imageio
-
-              print("Loading Wan 2.1 1.3B Pipeline with CPU Offload...")
-              pipe = DiffusionPipeline.from_pretrained(
-                  "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
-                  torch_dtype=torch.float16,
-                  trust_remote_code=True
-              )
-              
-              # Critical Memory Optimization
-              pipe.enable_model_cpu_offload()
-
-              os.makedirs("/kaggle/working/output", exist_ok=True)
-              
-              print("\nGenerating video...")
-              generator = torch.Generator(device="cuda").manual_seed(12345)
-              
-              # Generate fewer frames if OOM persists (e.g. 48 instead of 81)
+          for i, prompt in enumerate(SCENES):
+              print(f"Generating Scene {i+1}...")
+              generator = torch.Generator(device="cuda").manual_seed(SEED)
               video_frames = pipe(
-                  prompt=prompt + ", real human movement, cinematic, 4k",
-                  num_frames=48, 
+                  prompt=prompt,
+                  num_frames=48,
                   height=320,
                   width=576,
-                  guidance_scale=5.0,
                   generator=generator
               ).frames[0]
+              
+              path = f"/kaggle/working/output/scene_{i+1}.mp4"
+              imageio.mimsave(path, video_frames, fps=16)
+              print(f"✅ Scene {i+1} saved.")
 
-              output_mp4 = "/kaggle/working/output/episode1_real_movement.mp4"
-              imageio.mimsave(output_mp4, video_frames, fps=16)
-              print(f"✅ Video saved to {output_mp4}")
-
-          except Exception as e:
-              print(f"\n❌ CRITICAL ERROR: {e}")
-              traceback.print_exc()
-              sys.exit(1)
           PYEND
-          cat kaggle_kernel.py
 
-      - name: Push REAL Kaggle - T4 x1
+      - name: Push to Kaggle
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
+          TITLE="production-part1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
           rm -rf push && mkdir -p push
           cp kaggle_kernel.py push/kaggle_kernel.py
@@ -126,32 +83,23 @@ jobs:
           }
           EOF
           cd push && kaggle kernels push -p .
-          echo "✅ Pushed: $TITLE"
 
-      - name: Wait for REAL Kaggle GPU
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      - name: Wait for Part 1 Completion
         run: |
-          TITLE="wan21-ep1-real-T4x1-${{ github.run_number }}"
+          TITLE="production-part1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
-          for i in {1..240}; do
+          for i in {1..300}; do
             STATUS=$(kaggle kernels status $ID 2>&1)
-            echo "Status: $STATUS"
+            echo "$STATUS"
             if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
-            if echo "$STATUS" | grep -qi "ERROR"; then
-              kaggle kernels output $ID -p ./kaggle_output
-              exit 1
-            fi
-            sleep 30
+            if echo "$STATUS" | grep -qi "ERROR"; then exit 1; fi
+            sleep 60
           done
-          kaggle kernels output $ID -p ./kaggle_output
+          kaggle kernels output $ID -p ./output
+          ls -la ./output
 
-      - name: Upload Artifacts
-        if: always()
+      - name: Upload Part 1 Video
         uses: actions/upload-artifact@v4
         with:
-          name: REAL-Kaggle-Ep1-24min-video-${{ github.run_number }}
-          path: kaggle_output/
-          retention-days: 7
+          name: Series-Part1-The-Collision
+          path: output/
