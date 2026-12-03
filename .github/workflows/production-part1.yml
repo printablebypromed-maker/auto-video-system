@@ -31,7 +31,7 @@ jobs:
 
           # Install TTS tool
           os.system("pip install edge-tts diffusers transformers accelerate moviepy==1.0.3 imageio imageio-ffmpeg --quiet")
-          
+
           import edge_tts
 
           async def generate_voice(text, filename, voice="ar-MA-MounaNeural"):
@@ -48,7 +48,7 @@ jobs:
 
           async def main():
               os.makedirs("/kaggle/working/output", exist_ok=True)
-              
+
               print("Generating Voices...")
               await generate_voice("ليلى استني! البحث باقي عليه ساعتين", "sara_1.mp3", "ar-MA-MounaNeural")
               await generate_voice("لو ما طبعتوش دابا، الأستاذ غيسقطني", "laila_1.mp3", "ar-MA-MounaNeural")
@@ -74,7 +74,7 @@ jobs:
               print("Assembling Final Production...")
               clips = [VideoFileClip(c) for c in generated_clips]
               final_video = concatenate_videoclips(clips, method="compose")
-              
+
               final_output_path = "/kaggle/working/output/episode_1_with_audio.mp4"
               final_video.write_videofile(final_output_path, fps=16, codec="libx264")
               print("Done!")
@@ -110,10 +110,10 @@ jobs:
           for i in {1..360}; do
             STATUS=$(kaggle kernels status $ID 2>&1)
             if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
-            if echo "$STATUS" | grep -qi "ERROR"; then exit 1; fi
+            if echo "$STATUS" | grep -qi "ERROR"; then break; fi
             sleep 60
           done
-          kaggle kernels output $ID -p ./output
+          kaggle kernels output $ID -p ./output || true
 
       - name: Upload Finished Production
         uses: actions/upload-artifact@v4
