@@ -1,4 +1,4 @@
-name: 🎬 Kaggle Wan - Part 1: The First Collision (24min)
+name: 🎬 Kaggle Wan - Part 1: The First Collision (Full 24min Merge)
 
 on:
   workflow_dispatch:
@@ -25,18 +25,19 @@ jobs:
           echo "${KAGGLE_API_TOKEN}" > ~/.kaggle/access_token
           chmod 600 ~/.kaggle/kaggle.json ~/.kaggle/access_token
 
-      - name: Create Production Kernel
+      - name: Create Production Kernel with Auto-Merge
         run: |
           cat > kaggle_kernel.py << 'PYEND'
           import os, torch, imageio
           from diffusers import DiffusionPipeline
+          from moviepy.editor import VideoFileClip, concatenate_videoclips
 
           # Settings
           SEED = 12345
           SCENES = [
-              "same beautiful Moroccan girl age 20 long black wavy hair brown eyes beautiful consistent face wearing casual college clothes SAME FACE, running fast through the sunlit university entrance holding books, full body, legs walking feet moving fast, mouth talking lips moving, eyes blinking naturally, hair flowing in wind, arms swinging, realistic human movement, cinematic, 4k, professional movie",
-              "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, collision inside library, books falling on floor in slow motion, guy bending down helping girl pick up books, eyes looking at each other, mouth talking lips moving, eyes blinking naturally, realistic motion, cinematic movement, 4k, professional movie",
-              "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, standing together near a stuck printer in the library, both laughing happily and talking, medium shot, mouth talking lips moving, eyes blinking naturally, hair moving, hands moving naturally, realistic motion, cinematic movement, 4k, professional movie"
+              ("scene_1", "same beautiful Moroccan girl age 20 long black wavy hair brown eyes beautiful consistent face wearing casual college clothes SAME FACE, running fast through the sunlit university entrance holding books, full body, legs walking feet moving fast, mouth talking lips moving, eyes blinking naturally, hair flowing in wind, arms swinging, realistic human movement, cinematic, 4k, professional movie"),
+              ("scene_2", "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, collision inside library, books falling on floor in slow motion, guy bending down helping girl pick up books, eyes looking at each other, mouth talking lips moving, eyes blinking naturally, realistic motion, cinematic movement, 4k, professional movie"),
+              ("scene_3", "same beautiful Moroccan girl age 20 and same handsome Moroccan guy age 23 short black beard SAME FACE, standing together near a stuck printer in the library, both laughing happily and talking, medium shot, mouth talking lips moving, eyes blinking naturally, hair moving, hands moving naturally, realistic motion, cinematic movement, 4k, professional movie")
           ]
 
           os.makedirs("/kaggle/working/output", exist_ok=True)
@@ -45,8 +46,10 @@ jobs:
           pipe = DiffusionPipeline.from_pretrained("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", torch_dtype=torch.float16, trust_remote_code=True)
           pipe.enable_model_cpu_offload()
 
-          for i, prompt in enumerate(SCENES):
-              print(f"Generating Scene {i+1}...")
+          generated_clips = []
+
+          for name, prompt in SCENES:
+              print(f"Generating {name}...")
               generator = torch.Generator(device="cuda").manual_seed(SEED)
               video_frames = pipe(
                   prompt=prompt,
@@ -56,9 +59,18 @@ jobs:
                   generator=generator
               ).frames[0]
               
-              path = f"/kaggle/working/output/scene_{i+1}.mp4"
+              path = f"/kaggle/working/output/{name}.mp4"
               imageio.mimsave(path, video_frames, fps=16)
-              print(f"✅ Scene {i+1} saved.")
+              print(f"✅ {name} saved.")
+              generated_clips.append(path)
+
+          print("Merging scenes into final episode...")
+          clips = [VideoFileClip(c) for c in generated_clips]
+          final_clip = concatenate_videoclips(clips, method="compose")
+          
+          final_output_path = "/kaggle/working/output/episode_1_final.mp4"
+          final_clip.write_videofile(final_output_path, fps=16, codec="libx264", audio_codec="aac")
+          print(f"🎬 Final episode successfully created at {final_output_path}")
 
           PYEND
 
@@ -84,7 +96,7 @@ jobs:
           EOF
           cd push && kaggle kernels push -p .
 
-      - name: Wait for Part 1 Completion
+      - name: Wait for Completion & Download
         run: |
           TITLE="production-part1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
@@ -98,8 +110,8 @@ jobs:
           kaggle kernels output $ID -p ./output
           ls -la ./output
 
-      - name: Upload Part 1 Video
+      - name: Upload Final Episode Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Series-Part1-The-Collision
+          name: Episode-1-The-First-Collision-Final
           path: output/
