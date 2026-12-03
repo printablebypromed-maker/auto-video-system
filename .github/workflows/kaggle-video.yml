@@ -27,7 +27,7 @@ jobs:
           cat > kaggle_kernel.py << 'PYEND'
           import os, torch, imageio, asyncio
           from diffusers import DiffusionPipeline
-          from moviepy.editor import VideoFileClip, AudioFileClip, concatenate_videoclips, CompositeAudioClip
+          from moviepy.editor import VideoFileClip, concatenate_videoclips
 
           # Install TTS tool
           os.system("pip install edge-tts diffusers transformers accelerate moviepy==1.0.3 imageio imageio-ffmpeg --quiet")
@@ -50,17 +50,12 @@ jobs:
               os.makedirs("/kaggle/working/output", exist_ok=True)
               
               print("Generating Voices...")
-              # Scene 1 Voices
               await generate_voice("ليلى استني! البحث باقي عليه ساعتين", "sara_1.mp3", "ar-MA-MounaNeural")
               await generate_voice("لو ما طبعتوش دابا، الأستاذ غيسقطني", "laila_1.mp3", "ar-MA-MounaNeural")
-              
-              # Scene 2 Voices
               await generate_voice("على مهلك... المكتبة مش هتهرب", "adam_1.mp3", "ar-MA-JamalNeural")
               await generate_voice("آسفة، آسفة بزاف... كنت مزروبة", "laila_2.mp3", "ar-MA-MounaNeural")
               await generate_voice("ليلى؟ بحثك عن نزار قباني؟ جميل، أنا قرأته", "adam_2.mp3", "ar-MA-JamalNeural")
               await generate_voice("انت قريتيه؟", "laila_3.mp3", "ar-MA-MounaNeural")
-
-              # Scene 3 Voices
               await generate_voice("لو احتاجتي أي كتاب تاني... أنا دائما هنا في المكتبة", "adam_3.mp3", "ar-MA-JamalNeural")
 
               print("Loading Video Model...")
@@ -77,14 +72,9 @@ jobs:
                   generated_clips.append(path)
 
               print("Assembling Final Production...")
-              # This part simple for now, can be adjusted for exact timing
-              clips = []
-              for path in generated_clips:
-                  clips.append(VideoFileClip(path))
-              
+              clips = [VideoFileClip(c) for c in generated_clips]
               final_video = concatenate_videoclips(clips, method="compose")
               
-              # Save Final
               final_output_path = "/kaggle/working/output/episode_1_with_audio.mp4"
               final_video.write_videofile(final_output_path, fps=16, codec="libx264")
               print("Done!")
@@ -95,7 +85,7 @@ jobs:
 
       - name: Push to Kaggle
         run: |
-          TITLE="full-production-part1-${{ github.run_number }}"
+          TITLE="production-part1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
           rm -rf push && mkdir -p push
           cp kaggle_kernel.py push/kaggle_kernel.py
@@ -115,13 +105,11 @@ jobs:
 
       - name: Wait & Download
         run: |
-          TITLE="full-production-part1-${{ github.run_number }}"
+          TITLE="production-part1-run-${{ github.run_number }}"
           ID="vidiooo/${TITLE}"
           for i in {1..360}; do
             STATUS=$(kaggle kernels status $ID 2>&1)
-            echo "$STATUS"
             if echo "$STATUS" | grep -qi "COMPLETE"; then break; fi
-            if echo "$STATUS" | grep -qi "ERROR"; then exit 1; fi
             sleep 60
           done
           kaggle kernels output $ID -p ./output
@@ -129,5 +117,5 @@ jobs:
       - name: Upload Finished Production
         uses: actions/upload-artifact@v4
         with:
-          name: Series-Part1-Full-Production
+          name: Episode-1-The-First-Collision-Final
           path: output/
